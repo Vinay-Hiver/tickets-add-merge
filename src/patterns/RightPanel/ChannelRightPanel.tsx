@@ -446,7 +446,7 @@ export function TicketRightPanel({ inboxName, ticketId, ticketKey, assignee, onA
     sections: [
       <RightPanelSection key="ticketContact" id="ticketContact" title="Contact" icon="contact" defaultExpanded>
         <Row icon="user" label="Name">{conversation.contact.name}</Row>
-        <Row icon="mailbox" label="Email">{conversation.contact.email}</Row>
+        <Row icon="mailbox" label="Email"><span className="hot-rp-truncate" title={conversation.contact.email}>{conversation.contact.email}</span></Row>
         <Row icon="building" label="Account">{conversation.contact.account}</Row>
         <Row icon="previousconversations" label="Conversations" link>{conversation.contact.conversations}</Row>
       </RightPanelSection>,

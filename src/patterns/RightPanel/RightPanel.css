@@ -285,3 +285,4 @@
 /* A conversation's heading inside a ticket can carry a control at the right of its subject */
 .hot-rp-top__title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hot-rp-top__title-row .hot-rp-top__title { flex: 1; min-width: 0; }
+.hot-rp-truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
