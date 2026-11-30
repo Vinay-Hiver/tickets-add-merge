@@ -34,6 +34,7 @@ import forwardIcon from '../assets/icons/forward.svg';
 import smallReplyIcon from '../assets/icons/small-reply.svg';
 import smallForwardIcon from '../assets/icons/small-forward.svg';
 import chevronDownIcon from '../assets/icons/s-chevron-down.svg';
+import { NOTES_ALWAYS_ON_TICKET } from '../pageVariant';
 
 const SUPPORT_EMAIL = 'support@hiver.com';
 
@@ -840,6 +841,7 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
           editing={composer.mode === 'edit' ? findNoteIn(composer.scope, composer.noteId) : undefined}
           replyTo={composer.mode === 'reply' ? findNoteIn(composer.scope, composer.noteId) : undefined}
           ticketId={composer.mode === 'new' && openEmail && emails.length > 1 && !limited ? conversation.ticketId : undefined}
+          ticketFixed={NOTES_ALWAYS_ON_TICKET}
           onQuoteClick={() => scrollToNote(composer.noteId, composer.scope)}
           onSubmit={submitNote}
           onCancel={closeComposer}
