@@ -75,7 +75,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 108px;
+  width: 130px;
   flex-shrink: 0;
   font-family: var(--font-family);
   font-size: var(--body-small-size);

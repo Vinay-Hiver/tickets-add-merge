@@ -16,7 +16,7 @@
 /* Fields: an icon and label on the left (120px), the value on the right */
 .hot-rp-fields { display: flex; flex-direction: column; }
 .hot-rp-field { display: flex; align-items: center; gap: 12px; min-height: 36px; }
-.hot-rp-field__label { display: flex; align-items: center; flex: none; gap: 10px; width: 108px; color: var(--slateTextSubtle); font: var(--fontWeightRegular) 14px/20px var(--fontFamily); }
+.hot-rp-field__label { display: flex; align-items: center; flex: none; gap: 10px; width: 130px; color: var(--slateTextSubtle); font: var(--fontWeightRegular) 14px/20px var(--fontFamily); }
 .hot-rp-field__label svg { flex: none; }
 .hot-rp-field__value { box-sizing: border-box; display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: 8px; border-radius: 6px; color: var(--slateTextTitle); font: var(--fontWeightRegular) 14px/20px var(--fontFamily); }
 .hot-rp-field__value--link { color: var(--primarySurfaceDefault); }

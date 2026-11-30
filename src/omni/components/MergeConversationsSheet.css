@@ -61,7 +61,7 @@
 .mc-ticket-row { display: flex; align-items: center; min-height: 32px; }
 .mc-ticket-row--top { align-items: flex-start; }
 .mc-ticket-row__label {
-  display: flex; align-items: center; gap: 10px; width: 120px; height: 32px; flex: none;
+  display: flex; align-items: center; gap: 10px; width: 130px; height: 32px; flex: none;
   font: var(--fontWeightRegular) 14px/20px var(--fontFamily); color: var(--slateTextSubtle);
 }
 .mc-ticket-row__label svg { flex: none; color: var(--slateIconsSubtle); }
@@ -71,7 +71,7 @@
 }
 .mc-ticket__divider { height: 1px; background: var(--slateBorderLight); }
 /* "From Tom Hardy's conversation": the assignee came from another conversation (the base has none) */
-.mc-ticket__from { font: var(--fontWeightRegular) 12px/18px var(--fontFamily); color: var(--slateTextSubtle); }
+.mc-ticket__info { display: inline-flex; color: var(--slateTextSubtle); cursor: default; }
 /* The assignee picker: the person and a chevron, like a quiet select */
 .mc-assignee-select {
   display: inline-flex; align-items: center; gap: 8px; margin: -4px -8px; padding: 4px 8px; border: 0; border-radius: 6px;

@@ -88,7 +88,7 @@ function AssigneeChoice({ options, value, onChange }) {
     ? <><Avatar initial={current.label[0]} size="small" color={current.color} showStatus />{current.label}</>
     : 'Unassigned';
   if (options.filter((o) => o.value !== 'none').length < 2) {
-    return <>{shown}{current?.from && <span className="mc-ticket__from">From {current.from}</span>}</>;
+    return shown;
   }
   return (
     <>
@@ -96,7 +96,6 @@ function AssigneeChoice({ options, value, onChange }) {
         {shown}
         <Icon name="chevrondown" size={14} />
       </button>
-      {current?.from && <span className="mc-ticket__from">From {current.from}</span>}
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref}>
         <Dropdown
           variant="avatar"
@@ -307,7 +306,6 @@ export default function MergeConversationsSheet({ conversations: preselected, so
 
   // Assignee: any of the merged conversations' assignees, or Unassigned. It starts on the merge rule's pick (the base's,
   // else the newest other conversation's) and starts over when the base changes.
-  const nameOf = (id) => customerOf(conversations.find((c) => c.id === id) ?? {});
   const suggested = CLASSIC_MERGE_SHEET ? assigneeOf(titleId) : mergeAssignee(conversations, titleId, assigneeOf).value;
   const assigneeOptions = [];
   [conversations.find((c) => c.id === titleId), ...conversations.filter((c) => c.id !== titleId)].filter(Boolean).forEach((c) => {
@@ -364,7 +362,11 @@ export default function MergeConversationsSheet({ conversations: preselected, so
                 <TicketRow icon="flag" label="Status">
                   <Icon name={status.icon} size={16} />{status.label}
                   {/* The base is Closed, but another conversation isn't: say why the ticket isn't Closed */}
-                  {statusFrom && <span className="mc-ticket__from">{customerOf(statusFrom)}’s conversation is still {status.label.toLowerCase()}</span>}
+                  {statusFrom && (
+                    <Tooltip content={`${status.label} because some conversations you’re merging are still ${status.label.toLowerCase()}`} placement="top">
+                      <span className="mc-ticket__info" tabIndex={0} aria-label={`${status.label} because some conversations you’re merging are still ${status.label.toLowerCase()}`}><Icon name="info" size={14} /></span>
+                    </Tooltip>
+                  )}
                 </TicketRow>
               </div>
               {!CLASSIC_MERGE_SHEET && <div className="mc-ticket__divider" />}
@@ -380,13 +382,6 @@ export default function MergeConversationsSheet({ conversations: preselected, so
                         value={fieldValues[f.id] ?? ''}
                         onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))}
                       />
-                      {/* Other conversations have different values: one click swaps to theirs */}
-                      {f.others.map((o) => (fieldValues[f.id] === o.value ? null : (
-                        <p key={o.fromId} className="mc-ticket__cf-alt">
-                          {nameOf(o.fromId)}’s conversation has <strong>{o.value}</strong>
-                          <button type="button" className="mc-ticket__cf-use" onClick={() => setFieldValues((v) => ({ ...v, [f.id]: o.value }))}>Use</button>
-                        </p>
-                      )))}
                     </div>
                   </div>
                 ))}
