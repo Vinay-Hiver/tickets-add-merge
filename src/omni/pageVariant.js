@@ -2,6 +2,7 @@
 // merged ticket's conversation always goes on the ticket (all conversations): no choice, just a line saying so.
 export const NOTES_ALWAYS_ON_TICKET = typeof window !== 'undefined' && window.location.pathname.endsWith('/ticket-notes.html');
 
-// /ticket-notes.html also keeps the merge sheet as it was: assignee and status from the base only, no custom fields
-// block, no assignee picker (the new merge rules are on the main prototype).
-export const CLASSIC_MERGE_SHEET = NOTES_ALWAYS_ON_TICKET;
+// The merge sheet as it was: assignee and status from the base only, no custom fields block, no assignee picker. On
+// for every page on main; the new merge rules (#2, #5, #8 and the assignee picker) are on the new-items branch, where
+// this is `NOTES_ALWAYS_ON_TICKET` (only /ticket-notes.html keeps the classic sheet).
+export const CLASSIC_MERGE_SHEET = true;
