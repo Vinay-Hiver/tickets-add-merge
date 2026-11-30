@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/Checkbox';
+import { Dropdown } from '../../components/Dropdown';
 import { Input } from '../../components/Input';
 import { Modal, ModalNote, ModalText } from '../../components/Modal';
 import { Popover } from '../../components/Popover';
@@ -12,6 +13,8 @@ import { Icon } from '../../icons/Icon';
 import { sampleAssignees, statusOptions } from '../../patterns/RightPanel/data/options';
 import { useConversationFields } from '../ConversationFields';
 import { companyOf, domainOf } from '../data/companies';
+import { mergeAssignee, mergeCustomFields, mergeStatus } from '../data/merge';
+import { CLASSIC_MERGE_SHEET } from '../pageVariant';
 import useCmdHeld from '../useCmdHeld';
 import './MergeConversationsSheet.css';
 
@@ -38,7 +41,7 @@ function TicketTitleSelect({ conversations, value, onChange }) {
       <div ref={ref} className="mc-select" onClick={() => setOpen((o) => !o)}>
         <Input
           label="Ticket title" size="md" fullWidth readOnly value={current?.subject ?? ''}
-          helperText={<>Title, status and assignee come from the conversation you pick.{' '}
+          helperText={<>{CLASSIC_MERGE_SHEET ? 'Title, status and assignee come from the conversation you pick.' : 'Title and status come from the conversation you pick, unless it’s closed.'}{' '}
             {/* No page to go to yet; it doesn't open the list either */}
             <a href="#" className="mc-learn-more" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>Learn more</a></>}
           suffix={<Icon name="chevrondown" size={16} />} aria-haspopup="listbox" aria-expanded={open}
@@ -70,6 +73,39 @@ function TicketTitleSelect({ conversations, value, onChange }) {
             );
           })}
         </div>
+      </Popover>
+    </>
+  );
+}
+
+// The ticket's assignee, picked from the merged conversations' assignees (or Unassigned). Starts on the merge rule's
+// pick. Each option says whose conversation it's from. Nothing to pick (one assignee or none): plain text.
+function AssigneeChoice({ options, value, onChange }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+  const current = options.find((o) => o.value === value);
+  const shown = current && current.value !== 'none'
+    ? <><Avatar initial={current.label[0]} size="small" color={current.color} showStatus />{current.label}</>
+    : 'Unassigned';
+  if (options.filter((o) => o.value !== 'none').length < 2) {
+    return <>{shown}{current?.from && <span className="mc-ticket__from">From {current.from}</span>}</>;
+  }
+  return (
+    <>
+      <button ref={ref} type="button" className="mc-assignee-select" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {shown}
+        <Icon name="chevrondown" size={14} />
+      </button>
+      {current?.from && <span className="mc-ticket__from">From {current.from}</span>}
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref}>
+        <Dropdown
+          variant="avatar"
+          value={value}
+          options={options.map((o) => (o.value === 'none'
+            ? { value: 'none', label: 'Unassigned', icon: 'user', iconBackground: true }
+            : { value: o.value, label: o.label, color: o.color, description: `From ${o.from}` }))}
+          onChange={(v) => { onChange(String(v)); setOpen(false); }}
+        />
       </Popover>
     </>
   );
@@ -208,7 +244,7 @@ function PickStep({ source, candidates, others, onCancel, onNext }) {
  * tags and custom fields are still merged from all of them on Merge (not shown here). Merge and Cancel both close it.
  */
 export default function MergeConversationsSheet({ conversations: preselected, source, candidates = [], others = [], onClose, onMerge }) {
-  const { assigneeOf, statusOf } = useConversationFields();
+  const { assigneeOf, statusOf, customFieldsOf } = useConversationFields();
   // Merging from an open conversation (`source`) starts with step 1, picking what to merge it with. Merging ticked cards
   // from the list starts straight at the ticket preview.
   const [picked, setPicked] = React.useState(source ? null : preselected);
@@ -216,6 +252,14 @@ export default function MergeConversationsSheet({ conversations: preselected, so
   const [titleId, setTitleId] = React.useState(preselected?.[0]?.id ?? source?.id);
   // The new ticket's description (optional), as in Create / Convert to ticket
   const [description, setDescription] = React.useState('');
+  // Custom fields, editable before merging (as in Convert to ticket). Each starts from the merge rule (the base's value,
+  // else the newest other conversation's) and starts over when the base changes.
+  const pickedFields = React.useMemo(() => mergeCustomFields(conversations, titleId, customFieldsOf), [conversations, titleId, customFieldsOf]);
+  const [fieldValues, setFieldValues] = React.useState({});
+  React.useEffect(() => {
+    setFieldValues(Object.fromEntries(pickedFields.map((f) => [f.id, f.value ?? ''])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [titleId, picked]);
   const [closing, setClosing] = React.useState(false);
   // The confirm modal: hidden, showing ('in') or fading out ('out'). The sheet and the modal take turns: one fades
   // out completely before the other fades in (timings in the CSS), so both are never fully visible together.
@@ -261,9 +305,27 @@ export default function MergeConversationsSheet({ conversations: preselected, so
     onMouseLeave: () => setHovered((h) => (h === key ? null : h)),
   });
 
-  const person = sampleAssignees.find((p) => p.value === assigneeOf(titleId));
-  const personName = person?.label.replace(/ \(Me\)$/, '');
-  const status = statusOptions.find((o) => o.value === statusOf(titleId)) ?? statusOptions[0];
+  // Assignee: any of the merged conversations' assignees, or Unassigned. It starts on the merge rule's pick (the base's,
+  // else the newest other conversation's) and starts over when the base changes.
+  const nameOf = (id) => customerOf(conversations.find((c) => c.id === id) ?? {});
+  const suggested = CLASSIC_MERGE_SHEET ? assigneeOf(titleId) : mergeAssignee(conversations, titleId, assigneeOf).value;
+  const assigneeOptions = [];
+  [conversations.find((c) => c.id === titleId), ...conversations.filter((c) => c.id !== titleId)].filter(Boolean).forEach((c) => {
+    const p = sampleAssignees.find((x) => x.value === assigneeOf(c.id));
+    if (!p) return;
+    const known = assigneeOptions.find((o) => o.value === p.value);
+    if (known) known.names.push(customerOf(c));
+    else assigneeOptions.push({ value: p.value, label: p.label.replace(/ \(Me\)$/, ''), color: p.color, names: [customerOf(c)] });
+  });
+  // "John Smith’s conversation", or "John Smith’s and Lisa Wong’s conversations" when they share the assignee
+  assigneeOptions.forEach((o) => { o.from = `${o.names.map((n) => `${n}’s`).join(' and ')} ${o.names.length > 1 ? 'conversations' : 'conversation'}`; });
+  assigneeOptions.push({ value: 'none', label: 'Unassigned' });
+  const [assigneeChoice, setAssigneeChoice] = React.useState(suggested);
+  React.useEffect(() => { setAssigneeChoice(suggested); }, [titleId, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Status: the base's, unless it's Closed while another conversation is still open or pending
+  const ticketStatus = CLASSIC_MERGE_SHEET ? { value: statusOf(titleId), fromId: titleId } : mergeStatus(conversations, titleId, statusOf);
+  const statusFrom = ticketStatus.fromId !== titleId ? conversations.find((c) => c.id === ticketStatus.fromId) : null;
+  const status = statusOptions.find((o) => o.value === ticketStatus.value) ?? statusOptions[0];
 
   return createPortal(
     <div className={`mc-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
@@ -290,12 +352,45 @@ export default function MergeConversationsSheet({ conversations: preselected, so
               <TicketTitleSelect conversations={conversations} value={titleId} onChange={setTitleId} />
               <div className="mc-ticket__fields">
                 <TicketRow icon="assigned" label="Assignee">
-                  {person ? <><Avatar initial={personName[0]} size="small" color={person.color} showStatus />{personName}</> : 'Unassigned'}
+                  {CLASSIC_MERGE_SHEET ? (
+                    (() => {
+                      const p = sampleAssignees.find((x) => x.value === assigneeChoice);
+                      return p ? <><Avatar initial={p.label[0]} size="small" color={p.color} showStatus />{p.label.replace(/ \(Me\)$/, '')}</> : 'Unassigned';
+                    })()
+                  ) : (
+                    <AssigneeChoice options={assigneeOptions} value={assigneeChoice} onChange={setAssigneeChoice} />
+                  )}
                 </TicketRow>
                 <TicketRow icon="flag" label="Status">
                   <Icon name={status.icon} size={16} />{status.label}
+                  {/* The base is Closed, but another conversation isn't: say why the ticket isn't Closed */}
+                  {statusFrom && <span className="mc-ticket__from">{customerOf(statusFrom)}’s conversation is still {status.label.toLowerCase()}</span>}
                 </TicketRow>
               </div>
+              {!CLASSIC_MERGE_SHEET && <div className="mc-ticket__divider" />}
+              {!CLASSIC_MERGE_SHEET && <div className="mc-ticket__cf">
+                <p className="mc-ticket__cf-title">Custom fields</p>
+                {pickedFields.map((f) => (
+                  <div key={f.id} className="mc-ticket__cf-row">
+                    <span className="mc-ticket-row__label"><Icon name={f.kind === 'number' ? 'hashnumber' : 'text'} size={14} />{f.label}</span>
+                    <div className="mc-ticket__cf-value">
+                      <Input
+                        size="sm" fullWidth placeholder="Empty" aria-label={f.label}
+                        inputMode={f.kind === 'number' ? 'decimal' : undefined}
+                        value={fieldValues[f.id] ?? ''}
+                        onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))}
+                      />
+                      {/* Other conversations have different values: one click swaps to theirs */}
+                      {f.others.map((o) => (fieldValues[f.id] === o.value ? null : (
+                        <p key={o.fromId} className="mc-ticket__cf-alt">
+                          {nameOf(o.fromId)}’s conversation has <strong>{o.value}</strong>
+                          <button type="button" className="mc-ticket__cf-use" onClick={() => setFieldValues((v) => ({ ...v, [f.id]: o.value }))}>Use</button>
+                        </p>
+                      )))}
+                    </div>
+                  </div>
+                ))}
+              </div>}
               <div className="mc-ticket__divider" />
               <Textarea label="Description" placeholder="Add a description" fullWidth rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
@@ -345,7 +440,7 @@ export default function MergeConversationsSheet({ conversations: preselected, so
             onClose={cancelConfirm}
             actions={<>
               <Button variant="secondary" size="sm" onClick={cancelConfirm}>Cancel</Button>
-              <Button variant="primary" size="sm" onClick={() => exit(() => onMerge(titleId, conversations, description))}>Merge and create ticket</Button>
+              <Button variant="primary" size="sm" onClick={() => exit(() => onMerge(titleId, conversations, description, CLASSIC_MERGE_SHEET ? undefined : fieldValues, assigneeChoice))}>Merge and create ticket</Button>
             </>}
           >
             <ModalText>You’re about to merge {conversations.length} conversations into a ticket.</ModalText>

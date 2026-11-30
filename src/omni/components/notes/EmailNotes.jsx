@@ -509,7 +509,9 @@ export { NoteQuote };
  * "Post in this conversation" (the default) or "Post on the ticket (all conversations)" (the note goes on the ticket and shows in
  * every conversation of it).
  */
-export function NoteComposer({ editing, replyTo, ticketId, closing, onSubmit, onCancel, onQuoteClick }) {
+// `ticketFixed` (/ticket-notes.html): with `ticketId`, the note always goes on the ticket; the header says so instead of
+// offering the choice.
+export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, closing, onSubmit, onCancel, onQuoteClick }) {
   // `closing`: the card slides down and fades out (the parent unmounts it after).
   const wrapRef = React.useRef(null);
   const { user } = useCurrentUser();
@@ -546,7 +548,7 @@ export function NoteComposer({ editing, replyTo, ticketId, closing, onSubmit, on
   const submit = () => {
     if (!canSubmit || closing) return;
     releaseUnsaved(attachments);
-    onSubmit({ body: draft.trim(), attachments, onTicket: !!ticketId && onTicket });
+    onSubmit({ body: draft.trim(), attachments, onTicket: !!ticketId && (ticketFixed || onTicket) });
   };
   const cancel = () => { releaseUnsaved(); onCancel(); };
 
@@ -573,7 +575,13 @@ export function NoteComposer({ editing, replyTo, ticketId, closing, onSubmit, on
         <div className="en-composer__head">
           <span className="en-composer__lead">
             <span className="en-composer__title">{title}</span>
-            {ticketId && (
+            {ticketId && ticketFixed && (
+              <>
+                <span className="en-composer__dot" aria-hidden="true">•</span>
+                <span className="en-composer__scope-info">Posting on the ticket (all conversations)</span>
+              </>
+            )}
+            {ticketId && !ticketFixed && (
               <>
                 <span className="en-composer__dot" aria-hidden="true">•</span>
                 <button ref={scopeRef} type="button" className="en-composer__scope" aria-haspopup="menu" aria-expanded={scopeOpen} onClick={() => setScopeOpen((o) => !o)}>

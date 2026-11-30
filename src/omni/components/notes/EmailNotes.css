@@ -132,6 +132,8 @@
 }
 .en-composer__scope:hover, .en-composer__scope[aria-expanded="true"] { background: var(--slateSurfaceSubtle100); color: var(--slateTextBody); }
 .en-composer__scope svg { flex: none; }
+/* /ticket-notes.html: the same words as plain information (no menu) */
+.en-composer__scope-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--slateTextSubtle); }
 .en-composer__hint { flex: none; font-weight: var(--fontWeightRegular); color: var(--slateTextDisabled); }
 .en-composer .en-quote { margin-bottom: 8px; padding: 8px; border-radius: 6px; background: var(--slateSurfaceSubtle); }
 .en-composer .en-quote:hover { background: var(--slateSurfaceSubtle100Hover); }
