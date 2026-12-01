@@ -1,7 +1,7 @@
 import { Table } from '../components/Table';
 import './otherLinks.css';
 
-// /otherlinks.html: every page of the prototype, with a line on what it is. The whole row opens the page.
+// /otherlinks.html: every page of the prototype, with a line on what it is. The whole row opens the page, in a new tab.
 const PAGES = [
   { url: '/', description: 'Main prototype: merge, add to ticket, notes, SLA' },
   { url: '/ticket-notes.html', description: 'Notes in a ticket always go on the ticket; classic merge sheet' },
@@ -18,12 +18,12 @@ export default function OtherLinks() {
       <Table
         aria-label="Prototype pages"
         columns={[
-          { key: 'url', header: 'URL', width: 240, render: (r) => <a className="other-links__url" href={r.url}>{r.url}</a> },
+          { key: 'url', header: 'URL', width: 240, render: (r) => <a className="other-links__url" href={r.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{r.url}</a> },
           { key: 'description', header: 'Description' },
         ]}
         rows={PAGES}
         getRowId={(r) => r.url}
-        onRowClick={(r) => { window.location.href = r.url; }}
+        onRowClick={(r) => window.open(r.url, '_blank', 'noopener')}
       />
     </main>
   );
