@@ -30,7 +30,8 @@ import { useCurrentUser } from './CurrentUser';
 import { useConversationFields } from './ConversationFields';
 import { addToTicket, buildMergedTicket, mergeCustomFields, mergeStatus, mergeTags, timestampOf } from './data/merge';
 import { NORA_ID, resetCoAssigneeDemo, setDemoTicket } from './coAssigneeDemo';
-import { CLASSIC_MERGE_SHEET, NOTES_ALWAYS_ON_TICKET } from './pageVariant';
+import { CLASSIC_MERGE_SHEET, NOTES_ALWAYS_ON_TICKET, SENTIMENT_DEMO } from './pageVariant';
+import { DEMO_TICKET_IDS } from './sentimentDemo';
 
 
 // Fallback dummy threads for views (e.g. Team, Tickets, Pending, Closed,
@@ -187,7 +188,8 @@ function App() {
     // The description written in the merge sheet (optional) shows under the ticket's title
     const ticket = { ...buildMergedTicket(selected, titleId), description: description?.trim() || undefined };
     // Always the base's assignee: none on the base means an unassigned ticket
-    fields.setAssignee(ticket.id, fields.assigneeOf(titleId));
+    const assignee = fields.assigneeOf(titleId);
+    fields.setAssignee(ticket.id, assignee);
     // The base's status, unless it's Closed while another conversation is still open or pending
     const status = CLASSIC_MERGE_SHEET ? fields.statusOf(titleId) : mergeStatus(selected, titleId, fields.statusOf).value;
     fields.setStatus(ticket.id, status);
@@ -211,6 +213,14 @@ function App() {
   };
   // Loading the prototype starts the co-assignee demo over
   React.useEffect(() => { if (!NOTES_ALWAYS_ON_TICKET) resetCoAssigneeDemo(); }, []); // /ticket-notes.html leaves the demo alone
+
+  // /sentiment.html opens on a ticket already merged from three Airbnb conversations. A timer, so it runs once (StrictMode
+  // clears the first) and after the view's first selection.
+  React.useEffect(() => {
+    if (!SENTIMENT_DEMO) return undefined;
+    const t = setTimeout(() => mergeIntoTicket(DEMO_TICKET_IDS.map((id) => conversationsData.find((c) => c.id === id)).filter(Boolean), DEMO_TICKET_IDS[0]));
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const location = useLocation();
   React.useEffect(() => {

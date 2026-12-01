@@ -7,6 +7,8 @@ import { MessagePlusSquare } from '../../icons/MessagePlusSquare';
 import { Tooltip } from '../../components/Tooltip';
 import { Popover } from '../../components/Popover';
 import { ticketSentiment, conversationSentiment } from '../data/sentiment';
+import { SentimentTag, SentimentEmoji } from './SentimentTag';
+import { useSentimentApproach } from '../sentimentDemo';
 import { Dropdown } from '../../components/Dropdown';
 import { slackChannelFor, slackChannelsFor } from '../data/slackChannels';
 // ClickUp's logo (Figma: Tickets Add/Merge › 4089:2893), as exported
@@ -185,44 +187,6 @@ const SlackTabIcon = () => (
   </span>
 );
 
-// Sentiment: Positive, Neutral or Negative (see data/sentiment.js)
-const SENTIMENTS = {
-  positive: { label: 'Positive', icon: '/icons/sentiment-positive.svg' },
-  neutral: { label: 'Neutral', icon: '/icons/sentiment-neutral.svg' },
-  negative: { label: 'Negative', icon: '/icons/sentiment-negative.svg' },
-};
-// Hovering the tag (or the flyout) shows the AI Sentiment Analysis flyout. Display only: its edit and info icons do nothing yet.
-function SentimentTag({ value }) {
-  const s = SENTIMENTS[value] ?? SENTIMENTS.neutral;
-  const ref = React.useRef(null);
-  const [open, setOpen] = useState(false);
-  const timer = React.useRef(0);
-  const show = () => { clearTimeout(timer.current); setOpen(true); };
-  const hide = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 120); };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return (
-    <>
-      <span ref={ref} className={`sentiment-tag sentiment-tag--${value}`} onMouseEnter={show} onMouseLeave={hide}>
-        <span className="sentiment-tag__icon"><img src={s.icon} alt="" /></span>
-        {s.label}
-      </span>
-      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} gap={8}>
-        <div className="sentiment-flyout" onMouseEnter={show} onMouseLeave={hide}>
-          <div className="sentiment-flyout__head">
-            <span className="sentiment-flyout__title">AI Sentiment Analysis</span>
-            <Icon name="edit" size={20} />
-          </div>
-          <div className="sentiment-flyout__row">
-            <span className="sentiment-flyout__label">Current :</span>
-            <span className="sentiment-flyout__value"><span className="sentiment-tag__icon"><img src={s.icon} alt="" /></span>{s.label}</span>
-            <Icon name="info" size={20} />
-          </div>
-        </div>
-      </Popover>
-    </>
-  );
-}
-
 // A ticket's description under its title, folded to two lines; Show more / Show less only when it's longer than that
 function TicketDescription({ text }) {
   const [open, setOpen] = useState(false);
@@ -294,6 +258,9 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
   }, [conversation]);
 
   const emails = conversation?.emails;
+  // /sentiment.html: where each conversation's own sentiment shows inside a ticket (null elsewhere)
+  const sentimentApproach = useSentimentApproach();
+  const customerNameOf = (e) => e.messages?.[0]?.sender ?? e.sender;
   const openEmail = emails?.find((e) => String(e.id) === emailTab);
   const threadMessages = openEmail ? openEmail.messages : conversation?.messages ?? [];
   // Who a message went to: the customer's emails go to the support inbox, and support's replies go to the customer.
@@ -542,6 +509,10 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
 
   // An email card: open (header, body, Reply / Forward) or folded to one line. Clicking the header toggles it.
   // `quoted` is the earlier email this one replied to, shown under "..."; `people` names the sender and recipient;
+  // /sentiment.html, thread B: the conversation's sentiment tag beside the customer's name on its first email
+  const senderSentiment = (msg) => (sentimentApproach === 'thread-sender' && openEmail && msg.id === openEmail.messages?.[0]?.id
+    ? <span className="convo-email__sentiment" onClick={(e) => e.stopPropagation()}><SentimentTag value={conversationSentiment(openEmail)} /></span>
+    : null);
   const renderMessage = (msg, { quoted, people = { senderOf, recipientOf } } = {}) => {
     const isExpanded = expandedIds.includes(msg.id);
     const toggle = () => toggleExpand(msg.id);
@@ -556,7 +527,7 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
               <span>{msg.initial}</span>
             </div>
             <div className="convo-info" onClick={toggle} style={{ cursor: 'pointer' }}>
-              <h3 className="convo-email">{people.senderOf(msg)}</h3>
+              <h3 className="convo-email">{people.senderOf(msg)}{senderSentiment(msg)}</h3>
               <div className="convo-to">
                 To: {people.recipientOf(msg)} <img src={chevronDownIcon} alt="Expand" width="14" height="14" style={{ marginLeft: 4 }} />
               </div>
@@ -612,7 +583,7 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
             <span>{msg.initial}</span>
           </div>
           <div className="convo-info">
-            <h3 className="convo-email">{people.senderOf(msg)}</h3>
+            <h3 className="convo-email">{people.senderOf(msg)}{senderSentiment(msg)}</h3>
             {/* The whole email on one line, cut with "…" where the card ends (so a wider card shows more) */}
             <p className="collapsed-text">{msg.body.replace(/\s+/g, ' ').trim()}</p>
           </div>
@@ -815,8 +786,13 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
                 title={chip.email ? `${chip.email.messages[0]?.sender ?? chip.email.sender} • ${chip.email.subject}` : undefined}
                 onClick={() => selectEmail(chip.value)}
               >
-                {chip.email && <Icon name="mailbox" size={14} />}
+                {/* /sentiment.html, chips B: the face takes the mailbox icon's place */}
+                {chip.email && (sentimentApproach === 'chips-icon' ? <SentimentEmoji value={conversationSentiment(chip.email)} /> : <Icon name="mailbox" size={14} />)}
                 <span className="detail-email-chip__label">{chip.label}</span>
+                {/* Chips A: the face after the name. Chips C: only a Negative conversation gets one, to flag it */}
+                {chip.email && (sentimentApproach === 'chips-face' || (sentimentApproach === 'chips-attention' && conversationSentiment(chip.email) === 'negative')) && (
+                  <SentimentEmoji value={conversationSentiment(chip.email)} />
+                )}
                 {chip.email && (isUnread(chip.email) || frtOf(chip.email)) && (
                   <span className="detail-email-chip__flags">
                     {isUnread(chip.email) && <span className="detail-email-chip__unread" role="img" aria-label="Unread" />}
@@ -852,6 +828,26 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
         ) : (
         <>
         <div className="messages-container">
+          {/* /sentiment.html, approach 4: the open conversation's own sentiment at the top of its thread */}
+          {/* /sentiment.html, thread A: a strip at the top of the open conversation with its sentiment tag */}
+          {sentimentApproach === 'thread-strip' && openEmail && (
+            <div className="detail-thread-sentiment">
+              <span className="detail-thread-sentiment__label"><Icon name="mailbox" size={14} />{customerNameOf(openEmail)}’s conversation</span>
+              <SentimentTag value={conversationSentiment(openEmail)} />
+            </div>
+          )}
+          {/* Thread C: one AI line, tinted by the sentiment, saying how the customer sounds */}
+          {sentimentApproach === 'thread-insight' && openEmail && (() => {
+            const v = conversationSentiment(openEmail);
+            const mood = { positive: 'happy', neutral: 'neutral', negative: 'frustrated' }[v];
+            return (
+              <div className={`detail-thread-insight sentiment-tag--${v}`}>
+                <SentimentEmoji value={v} />
+                <span><strong>{customerNameOf(openEmail).split(' ')[0]}</strong> sounds {mood} in this conversation</span>
+                <span className="detail-thread-insight__ai">AI</span>
+              </div>
+            );
+          })()}
           {ticketPinned && <PinnedNote by={ticketThread.pin.by}>{renderTicketNote(ticketPinned, 'ticket-pin')}</PinnedNote>}
           {pinned && <PinnedNote by={notesThread.pin.by}>{renderNote(pinned, 'pin')}</PinnedNote>}
           {/* "View only notes": the conversation's notes and the ticket's, in time order */}

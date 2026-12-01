@@ -309,8 +309,8 @@ export default function MergeConversationsSheet({ conversations: preselected, so
                   <Icon name={status.icon} size={16} />{status.label}
                   {/* The base is Closed, but another conversation isn't: say why the ticket isn't Closed */}
                   {statusFrom && (
-                    <Tooltip content={`${status.label} because some conversations you’re merging are still ${status.label.toLowerCase()}`} placement="top">
-                      <span className="mc-ticket__info" tabIndex={0} aria-label={`${status.label} because some conversations you’re merging are still ${status.label.toLowerCase()}`}><Icon name="info" size={14} /></span>
+                    <Tooltip content={"Some conversations you’re merging are still active, so the ticket isn’t closed"} placement="top">
+                      <span className="mc-ticket__info" tabIndex={0} aria-label={"Some conversations you’re merging are still active, so the ticket isn’t closed"}><Icon name="info" size={14} /></span>
                     </Tooltip>
                   )}
                 </TicketRow>
