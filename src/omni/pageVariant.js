@@ -4,7 +4,7 @@ export const NOTES_ALWAYS_ON_TICKET = typeof window !== 'undefined' && window.lo
 
 // The merge rules (status stays open if another conversation is, custom fields filled from the others, assignee from
 // the base) are on every page. Only /ticket-notes.html keeps the classic merge sheet: assignee and status from the base,
-// no custom fields block. (/new-fixes.html is now the same as /.)
+// no custom fields block.
 export const CLASSIC_MERGE_SHEET = NOTES_ALWAYS_ON_TICKET;
 
 // /sentiment.html: one ticket (three Airbnb conversations) to compare where a conversation's own sentiment shows.
