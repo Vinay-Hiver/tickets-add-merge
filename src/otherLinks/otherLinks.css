@@ -1,0 +1,6 @@
+/* /otherlinks.html. Tokens only. */
+html, body { background: var(--slateSurfaceWhite); }
+.other-links { max-width: 880px; margin: 0 auto; padding: 48px 16px 64px; font-family: var(--fontFamily); }
+.other-links__title { margin: 0 0 24px; font: var(--fontWeightMedium) 24px/32px var(--fontFamily); color: var(--slateTextTitle); }
+.other-links__url { color: var(--primarySurfaceDefault); text-decoration: none; }
+.other-links__url:hover { text-decoration: underline; }
