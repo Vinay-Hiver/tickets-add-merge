@@ -5,7 +5,7 @@ export const TICKET_NOTES_PAGE = typeof window !== 'undefined' && window.locatio
 // just a line saying so.
 export const NOTES_ALWAYS_ON_TICKET = true;
 
-// The merge rules (status stays open if another conversation is, custom fields filled from the others, assignee from
+// The merge rules (status stays open if another conversation is, custom fields from the base only, assignee from
 // the base) are on every page. Only /ticket-notes.html keeps the classic merge sheet: assignee and status from the base,
 // no custom fields block.
 export const CLASSIC_MERGE_SHEET = TICKET_NOTES_PAGE;

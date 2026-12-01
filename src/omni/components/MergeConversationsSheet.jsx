@@ -218,8 +218,8 @@ export default function MergeConversationsSheet({ conversations: preselected, so
   const [titleId, setTitleId] = React.useState(preselected?.[0]?.id ?? source?.id);
   // The new ticket's description (optional), as in Create / Convert to ticket
   const [description, setDescription] = React.useState('');
-  // Custom fields, editable before merging (as in Convert to ticket). Each starts from the merge rule (the base's value,
-  // else the newest other conversation's) and starts over when the base changes.
+  // Custom fields, editable before merging (as in Convert to ticket). Each starts from the base's own value (empty stays
+  // empty) and starts over when the base changes.
   const pickedFields = React.useMemo(() => mergeCustomFields(conversations, titleId, customFieldsOf), [conversations, titleId, customFieldsOf]);
   const [fieldValues, setFieldValues] = React.useState({});
   React.useEffect(() => {

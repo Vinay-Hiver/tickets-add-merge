@@ -57,22 +57,34 @@ const ConversationList = ({ conversations, selectedId, onSelect, activeFilter, c
                   </span>
                 </span>
                 <div className="sender-names">
-                  {/* "First name - Company", so same-domain emails are easy to spot */}
-                  {companyOf(convo) ? (
+                  {/* A ticket merged from several conversations leads with its title. Otherwise "First name - Company",
+                      so same-domain emails are easy to spot */}
+                  {convo.emails?.length > 1 ? (
+                    <span className="sender-name-primary card-ticket-title">{convo.subject}</span>
+                  ) : companyOf(convo) ? (
                     <span className="sender-name-primary">{convo.sender.split(' ')[0]} - {companyOf(convo)}</span>
                   ) : convo.sender.split('.. ').map((name, i) => (
                     <span key={i} className="sender-name-primary">{name}</span>
                   ))}
-                  {convo.threadCount && <span className="thread-count">{convo.threadCount}</span>}
+                  {convo.threadCount && !(convo.emails?.length > 1) && <span className="thread-count">{convo.threadCount}</span>}
                 </div>
               </div>
               <span className="card-time">{convo.time}</span>
             </div>
             <div className="card-body">
-              <div className="subject-line">
-                <h3 className="subject-text">{convo.subject}</h3>
-              </div>
-              <p className="preview-text">{convo.preview}</p>
+              {convo.emails?.length > 1 ? (
+                // ...then how many conversations it holds, in place of the subject and preview
+                <div className="subject-line">
+                  <span className="subject-text">{convo.emails.length} conversations</span>
+                </div>
+              ) : (
+                <>
+                  <div className="subject-line">
+                    <h3 className="subject-text">{convo.subject}</h3>
+                  </div>
+                  <p className="preview-text">{convo.preview}</p>
+                </>
+              )}
               {/* Past its first response time: the FRT chip. A merged ticket shows it when any of its conversations is
                   overdue, with "• N" when more than one is */}
               {/* ...and a merged ticket with a resolution time shows its RT chip after it */}

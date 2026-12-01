@@ -32,22 +32,12 @@ export const mergeStatus = (conversations, baseId, statusOf) => {
   return from ? { value: statusOf(from.id), fromId: from.id } : { value: 'closed', fromId: baseId };
 };
 
-// Custom fields: each field with its picked `value`, the conversation it came from (`fromId`) and the other values
-// the conversations have for it (`others`: [{ value, fromId }], different from the picked one).
-export const mergeCustomFields = (conversations, baseId, customFieldsOf) => {
-  const list = ordered(conversations, baseId);
-  return CUSTOM_FIELDS.map((field) => {
-    const withValue = list.filter((c) => filled(customFieldsOf(c.id)[field.id]));
-    const from = withValue[0];
-    const value = from ? customFieldsOf(from.id)[field.id] : undefined;
-    const others = [];
-    withValue.slice(1).forEach((c) => {
-      const v = customFieldsOf(c.id)[field.id];
-      if (v !== value && !others.some((o) => o.value === v)) others.push({ value: v, fromId: c.id });
-    });
-    return { ...field, value, fromId: from?.id, others };
-  });
-};
+// Custom fields: always the base's own values, even when empty (the agent can fill them in the merge sheet). Each field
+// with its `value` (undefined when the base has none) and `fromId` (the base).
+export const mergeCustomFields = (conversations, baseId, customFieldsOf) => CUSTOM_FIELDS.map((field) => {
+  const v = customFieldsOf(baseId)[field.id];
+  return { ...field, value: filled(v) ? v : undefined, fromId: baseId };
+});
 
 // 'Nov 9, 02:45 PM' -> a timestamp, so messages can be ordered (shown dates have no year).
 export const timestampOf = (time) => parseTime(time);
