@@ -12,10 +12,9 @@ import { LinkedConversationsProvider } from '../omni/LinkedConversations.jsx';
 import { ConversationFieldsProvider } from '../omni/ConversationFields.jsx';
 import { EmailNotesProvider } from '../omni/EmailNotesStore.jsx';
 import { ConversationViewerProvider } from '../omni/components/viewer/ConversationViewer.jsx';
-import ApproachSwitcher from './ApproachSwitcher.jsx';
 
 // /sentiment.html: the prototype, opened on one ticket merged from three Airbnb conversations (Neutral, Positive,
-// Negative, so the ticket is Negative), with a switcher for where each conversation's own sentiment shows.
+// Negative, so the ticket is Negative); each conversation's chip shows its own sentiment face.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <MemoryRouter>
@@ -25,7 +24,6 @@ createRoot(document.getElementById('root')).render(
             <CurrentUserProvider>
               <ConversationViewerProvider>
                 <App />
-                <ApproachSwitcher />
               </ConversationViewerProvider>
             </CurrentUserProvider>
           </EmailNotesProvider>
