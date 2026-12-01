@@ -174,7 +174,7 @@ export function AddConversationsSheet({ ticket, candidates, others = [], onClose
       confirm={{
         title: 'Add to ticket',
         body: `You’re about to add ${picked.length} ${picked.length === 1 ? 'conversation' : 'conversations'} to ${ticket.ticketId}.`,
-        note: `Note: Once merged, ${picked.length === 1 ? 'it' : 'they'} can’t be removed or split back out.`,
+        note: `Note: Once added to this ticket, ${picked.length === 1 ? 'it' : 'they'} can’t be removed or split back out.`,
         action: 'Add to ticket',
         onConfirm: () => onAdd(candidates.filter((c) => picked.includes(c.id))),
       }}
@@ -256,7 +256,7 @@ export default function AddToTicketSheet({ conversations, tickets, others = [], 
       confirm={{
         title: 'Add to ticket',
         body: `You’re about to add ${conversations.length} ${many ? 'conversations' : 'conversation'} to ${tickets.find((t) => t.id === ticketId)?.ticketId ?? 'this ticket'}.`,
-        note: `Note: Once merged, ${many ? 'they' : 'it'} can’t be removed or split back out.`,
+        note: `Note: Once added to this ticket, ${many ? 'they' : 'it'} can’t be removed or split back out.`,
         action: 'Add to ticket',
         onConfirm: () => onAdd(ticketId),
       }}
