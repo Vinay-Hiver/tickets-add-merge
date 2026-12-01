@@ -6,6 +6,7 @@ import { Icon } from '../../icons/Icon';
 import { MessagePlusSquare } from '../../icons/MessagePlusSquare';
 import { Tooltip } from '../../components/Tooltip';
 import { Popover } from '../../components/Popover';
+import { ticketSentiment, conversationSentiment } from '../data/sentiment';
 import { Dropdown } from '../../components/Dropdown';
 import { slackChannelFor, slackChannelsFor } from '../data/slackChannels';
 // ClickUp's logo (Figma: Tickets Add/Merge › 4089:2893), as exported
@@ -184,6 +185,44 @@ const SlackTabIcon = () => (
   </span>
 );
 
+// Sentiment: Positive, Neutral or Negative (see data/sentiment.js)
+const SENTIMENTS = {
+  positive: { label: 'Positive', icon: '/icons/sentiment-positive.svg' },
+  neutral: { label: 'Neutral', icon: '/icons/sentiment-neutral.svg' },
+  negative: { label: 'Negative', icon: '/icons/sentiment-negative.svg' },
+};
+// Hovering the tag (or the flyout) shows the AI Sentiment Analysis flyout. Display only: its edit and info icons do nothing yet.
+function SentimentTag({ value }) {
+  const s = SENTIMENTS[value] ?? SENTIMENTS.neutral;
+  const ref = React.useRef(null);
+  const [open, setOpen] = useState(false);
+  const timer = React.useRef(0);
+  const show = () => { clearTimeout(timer.current); setOpen(true); };
+  const hide = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 120); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <>
+      <span ref={ref} className={`sentiment-tag sentiment-tag--${value}`} onMouseEnter={show} onMouseLeave={hide}>
+        <span className="sentiment-tag__icon"><img src={s.icon} alt="" /></span>
+        {s.label}
+      </span>
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} gap={8}>
+        <div className="sentiment-flyout" onMouseEnter={show} onMouseLeave={hide}>
+          <div className="sentiment-flyout__head">
+            <span className="sentiment-flyout__title">AI Sentiment Analysis</span>
+            <Icon name="edit" size={20} />
+          </div>
+          <div className="sentiment-flyout__row">
+            <span className="sentiment-flyout__label">Current :</span>
+            <span className="sentiment-flyout__value"><span className="sentiment-tag__icon"><img src={s.icon} alt="" /></span>{s.label}</span>
+            <Icon name="info" size={20} />
+          </div>
+        </div>
+      </Popover>
+    </>
+  );
+}
+
 // A ticket's description under its title, folded to two lines; Show more / Show less only when it's longer than that
 function TicketDescription({ text }) {
   const [open, setOpen] = useState(false);
@@ -197,6 +236,11 @@ function TicketDescription({ text }) {
     <div className="detail-description">
       <p ref={ref} className={`detail-description__text${open ? '' : ' is-folded'}`}>{text}</p>
       {long && <button type="button" className="detail-description__more" onClick={() => setOpen((o) => !o)}>{open ? 'Show less' : 'Show more'}</button>}
+      {/* Figma: Tickets Add/Merge › 4143:1396. No action yet: generating the summary is left to development */}
+      <button type="button" className="detail-summary-btn">
+        <img src="/icons/generate-summary.svg" width="14" height="14" alt="" />
+        Generate summary
+      </button>
     </div>
   );
 }
@@ -670,6 +714,10 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
               </Popover>
             </>
           )}
+          {/* Sentiment, after a divider (Figma: Tickets Add/Merge › 4143:2798): a conversation's own, or for a ticket the
+              least positive of its conversations' */}
+          <span className="subject-actions__divider" />
+          <SentimentTag value={conversation.ticketId ? ticketSentiment(emails?.length ? emails : [conversation]) : conversationSentiment(conversation)} />
         </div>
       </div>
 

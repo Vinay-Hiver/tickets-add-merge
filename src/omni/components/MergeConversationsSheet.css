@@ -72,13 +72,6 @@
 .mc-ticket__divider { height: 1px; background: var(--slateBorderLight); }
 /* "From Tom Hardy's conversation": the assignee came from another conversation (the base has none) */
 .mc-ticket__info { display: inline-flex; color: var(--slateTextSubtle); cursor: default; }
-/* The assignee picker: the person and a chevron, like a quiet select */
-.mc-assignee-select {
-  display: inline-flex; align-items: center; gap: 8px; margin: -4px -8px; padding: 4px 8px; border: 0; border-radius: 6px;
-  background: transparent; cursor: pointer; font: inherit; color: inherit;
-}
-.mc-assignee-select:hover, .mc-assignee-select[aria-expanded='true'] { background: var(--slateSurfaceSubtle100); }
-.mc-assignee-select svg { flex: none; color: var(--slateIconsSubtle); }
 /* Custom fields, editable before merging */
 .mc-ticket__cf { display: flex; flex-direction: column; gap: 8px; }
 .mc-ticket__cf-title { margin: 0; font: var(--fontWeightMedium) 14px/20px var(--fontFamily); color: var(--slateTextBody); }

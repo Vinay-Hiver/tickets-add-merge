@@ -28,7 +28,7 @@ import { conversationsData } from './data/emailConversations';
 import { INITIAL_VIEWS_BY_INBOX } from './data/dummyViews';
 import { useCurrentUser } from './CurrentUser';
 import { useConversationFields } from './ConversationFields';
-import { addToTicket, buildMergedTicket, mergeAssignee, mergeCustomFields, mergeStatus, mergeTags, timestampOf } from './data/merge';
+import { addToTicket, buildMergedTicket, mergeCustomFields, mergeStatus, mergeTags, timestampOf } from './data/merge';
 import { NORA_ID, resetCoAssigneeDemo, setDemoTicket } from './coAssigneeDemo';
 import { CLASSIC_MERGE_SHEET, NOTES_ALWAYS_ON_TICKET } from './pageVariant';
 
@@ -183,12 +183,11 @@ function App() {
   // the merged custom fields. The ticket opens; the emails leave the list.
   // `customFields`: the values set in the merge sheet ({ fieldId: value }); without them, the merge rule picks them
   // `assignee`: the one picked in the merge sheet; without it, the merge rule picks it
-  const mergeIntoTicket = (selected, titleId, description, customFields, chosenAssignee) => {
+  const mergeIntoTicket = (selected, titleId, description, customFields) => {
     // The description written in the merge sheet (optional) shows under the ticket's title
     const ticket = { ...buildMergedTicket(selected, titleId), description: description?.trim() || undefined };
-    // Empty never beats a value: the base's assignee, else the newest other conversation's
-    const assignee = chosenAssignee ?? (CLASSIC_MERGE_SHEET ? fields.assigneeOf(titleId) : mergeAssignee(selected, titleId, fields.assigneeOf).value);
-    fields.setAssignee(ticket.id, assignee);
+    // Always the base's assignee: none on the base means an unassigned ticket
+    fields.setAssignee(ticket.id, fields.assigneeOf(titleId));
     // The base's status, unless it's Closed while another conversation is still open or pending
     const status = CLASSIC_MERGE_SHEET ? fields.statusOf(titleId) : mergeStatus(selected, titleId, fields.statusOf).value;
     fields.setStatus(ticket.id, status);
@@ -387,7 +386,7 @@ function App() {
           candidates={mergeable.filter((c) => domainOf(c) === domainOf(mergeSource))}
           others={mergeable.filter((c) => domainOf(c) !== domainOf(mergeSource))}
           onClose={() => setMergeSourceId(null)}
-          onMerge={(titleId, conversations, description, customFields, assignee) => { mergeIntoTicket(conversations, titleId, description, customFields, assignee); setMergeSourceId(null); }}
+          onMerge={(titleId, conversations, description, customFields) => { mergeIntoTicket(conversations, titleId, description, customFields); setMergeSourceId(null); }}
         />
       )}
     </div>
