@@ -30,7 +30,7 @@ import { useCurrentUser } from './CurrentUser';
 import { useConversationFields } from './ConversationFields';
 import { addToTicket, buildMergedTicket, mergeCustomFields, mergeStatus, mergeTags, timestampOf } from './data/merge';
 import { NORA_ID, resetCoAssigneeDemo, setDemoTicket } from './coAssigneeDemo';
-import { CLASSIC_MERGE_SHEET, NOTES_ALWAYS_ON_TICKET, SENTIMENT_DEMO } from './pageVariant';
+import { CLASSIC_MERGE_SHEET, TICKET_NOTES_PAGE, SENTIMENT_DEMO } from './pageVariant';
 import { DEMO_TICKET_IDS } from './sentimentDemo';
 
 
@@ -212,7 +212,7 @@ function App() {
     setDemoTicket({ id: ticket.id, ids: ticket.mergedFrom, ticketId: ticket.ticketId, title: ticket.subject, description: ticket.description, ...values });
   };
   // Loading the prototype starts the co-assignee demo over
-  React.useEffect(() => { if (!NOTES_ALWAYS_ON_TICKET) resetCoAssigneeDemo(); }, []); // /ticket-notes.html leaves the demo alone
+  React.useEffect(() => { if (!TICKET_NOTES_PAGE) resetCoAssigneeDemo(); }, []); // /ticket-notes.html leaves the demo alone
 
   // /sentiment.html opens on a ticket already merged from three Airbnb conversations. A timer, so it runs once (StrictMode
   // clears the first) and after the view's first selection.

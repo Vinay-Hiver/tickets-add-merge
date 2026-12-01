@@ -556,7 +556,8 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
   };
 
   const replyName = replyTo && (replyTo.authorId === user.id ? 'your note' : replyTo.author);
-  const title = editing ? 'Edit note' : replyTo ? `Reply to ${replyName}` : 'Internal note';
+  // In a ticket, where every note goes on the ticket, a new note is a "Ticket note"
+  const title = editing ? 'Edit note' : replyTo ? `Reply to ${replyName}` : ticketId && ticketFixed ? 'Ticket note' : 'Internal note';
 
   return (
     <div ref={wrapRef} className={`en-composer-wrap${closing ? ' is-closing' : ''}`}>
@@ -575,7 +576,7 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
             {ticketId && ticketFixed && (
               <>
                 <span className="en-composer__dot" aria-hidden="true">•</span>
-                <span className="en-composer__scope-info">Posting on the ticket (all conversations)</span>
+                <span className="en-composer__scope-info">Shows in all conversations</span>
               </>
             )}
           </span>
@@ -588,7 +589,7 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
           <textarea
             {...mentions.fieldProps}
             className="en-composer__input"
-            placeholder="Write an internal note"
+            placeholder={ticketId && ticketFixed ? "Write a ticket note" : "Write an internal note"}
             aria-label={title}
             value={draft}
             rows={2}
