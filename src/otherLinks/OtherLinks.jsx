@@ -1,7 +1,7 @@
 import { Table } from '../components/Table';
 import './otherLinks.css';
 
-// /otherlinks.html: every page of the prototype, with a line on what it is
+// /otherlinks.html: every page of the prototype, with a line on what it is. The whole row opens the page.
 const PAGES = [
   { url: '/', description: 'Main prototype: merge, add to ticket, notes, SLA' },
   { url: '/ticket-notes.html', description: 'Notes in a ticket always go on the ticket; classic merge sheet' },
@@ -23,6 +23,7 @@ export default function OtherLinks() {
         ]}
         rows={PAGES}
         getRowId={(r) => r.url}
+        onRowClick={(r) => { window.location.href = r.url; }}
       />
     </main>
   );
