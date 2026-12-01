@@ -1,8 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../../components/Button';
-import { Dropdown } from '../../../components/Dropdown';
-import { Popover } from '../../../components/Popover';
+import { Checkbox } from '../../../components/Checkbox';
 import { Modal, ModalText } from '../../../components/Modal';
 import { Tooltip } from '../../../components/Tooltip';
 import { Icon } from '../../../icons/Icon';
@@ -505,9 +504,9 @@ export { NoteQuote };
 /**
  * The note composer that replaces the footer. `editing` is the note being edited, `replyTo` the
  * note being replied to (or neither for a new note). Calls onSubmit({ body, attachments, onTicket }).
- * `ticketId` (a new note in a conversation of a ticket with several conversations) adds a scope menu to the header:
- * "Post in this conversation" (the default) or "Post on the ticket (all conversations)" (the note goes on the ticket and shows in
- * every conversation of it).
+ * `ticketId` (a new note in a conversation of a ticket with several conversations) adds a checkbox to the header:
+ * "Ticket note (shows in all conversations)". Unchecked (the default) the note stays in this conversation; checked it goes
+ * on the ticket and shows in every conversation of it.
  */
 // `ticketFixed` (/ticket-notes.html): with `ticketId`, the note always goes on the ticket; the header says so instead of
 // offering the choice.
@@ -520,8 +519,6 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
   const [dropping, setDropping] = React.useState(false);
   const [dropZone, setDropZone] = React.useState(false);
   const [onTicket, setOnTicket] = React.useState(false);
-  const [scopeOpen, setScopeOpen] = React.useState(false);
-  const scopeRef = React.useRef(null);
   const mentions = useMentions(draft, setDraft);
   const original = React.useMemo(() => new Set((editing?.attachments ?? []).map((f) => f.id)), [editing]);
 
@@ -581,25 +578,6 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
                 <span className="en-composer__scope-info">Posting on the ticket (all conversations)</span>
               </>
             )}
-            {ticketId && !ticketFixed && (
-              <>
-                <span className="en-composer__dot" aria-hidden="true">•</span>
-                <button ref={scopeRef} type="button" className="en-composer__scope" aria-haspopup="menu" aria-expanded={scopeOpen} onClick={() => setScopeOpen((o) => !o)}>
-                  {onTicket ? 'Posting on the ticket (all conversations)' : 'Posting in this conversation'}
-                  <Icon name="chevrondown" size={14} />
-                </button>
-                <Popover open={scopeOpen} onClose={() => setScopeOpen(false)} anchorRef={scopeRef}>
-                  <Dropdown
-                    options={[
-                      { value: 'conversation', label: 'Post in this conversation' },
-                      { value: 'ticket', label: 'Post on the ticket (all conversations)' },
-                    ]}
-                    value={onTicket ? 'ticket' : 'conversation'}
-                    onChange={(value) => { setOnTicket(value === 'ticket'); setScopeOpen(false); }}
-                  />
-                </Popover>
-              </>
-            )}
           </span>
           <span className="en-composer__hint">Only your team sees notes</span>
         </div>
@@ -637,6 +615,12 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
           </IconBtn>
           <IconBtn aria-label="Emoji" className="en-icon-btn--tool"><Icon name="emoji" size={16} /></IconBtn>
           <span className="en-composer__spacer" />
+          {/* Checked, the note goes on the ticket and shows in every conversation of it; unchecked, it stays here */}
+          {ticketId && !ticketFixed && (
+            <span className="en-composer__scope-check">
+              <Checkbox label="Ticket note (shows in all conversations)" checked={onTicket} onChange={(e) => setOnTicket(e.target.checked)} />
+            </span>
+          )}
           <button type="button" className="en-btn en-btn--cancel" onClick={cancel}>Cancel</button>
           <button type="submit" className="en-btn en-btn--add" disabled={!canSubmit}>{editing ? 'Save' : replyTo ? 'Reply' : 'Add'}</button>
         </div>

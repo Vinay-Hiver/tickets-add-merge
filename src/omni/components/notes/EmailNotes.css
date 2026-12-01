@@ -123,15 +123,9 @@
 .en-composer.is-drop { border-color: var(--primaryBorderDefault); background: var(--primarySurfaceSubtle); }
 .en-composer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--slateBorderMild); /* a divider under the title, inside the padding */ font-size: 14px; line-height: 20px; white-space: nowrap; }
 .en-composer__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--fontWeightMedium); color: var(--slateTextBody); }
-/* "Internal note • Post in this conversation ▾": where the note goes, in a merged ticket's conversation */
+/* The composer's header: "Internal note" (and on /ticket-notes.html where the note goes) */
 .en-composer__lead { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .en-composer__dot { flex: none; color: var(--slateTextDisabled); }
-.en-composer__scope {
-  display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin: -2px -4px; padding: 2px 4px; border: 0; border-radius: 4px;
-  background: transparent; font: inherit; color: var(--slateTextSubtle); cursor: pointer;
-}
-.en-composer__scope:hover, .en-composer__scope[aria-expanded="true"] { background: var(--slateSurfaceSubtle100); color: var(--slateTextBody); }
-.en-composer__scope svg { flex: none; }
 /* /ticket-notes.html: the same words as plain information (no menu) */
 .en-composer__scope-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--slateTextSubtle); }
 .en-composer__hint { flex: none; font-weight: var(--fontWeightRegular); color: var(--slateTextDisabled); }
@@ -190,3 +184,6 @@
 .en-activity__row--summary p { flex: 0 1 auto; }
 .en-activity__row--summary .en-activity__more { flex: none; white-space: nowrap; line-height: 20px; }
 .en-activity__row--summary .en-activity__time { margin-left: auto; }
+
+/* The "Ticket note" checkbox, before Cancel / Add */
+.en-composer__scope-check { display: inline-flex; flex: none; margin-right: 12px; }
