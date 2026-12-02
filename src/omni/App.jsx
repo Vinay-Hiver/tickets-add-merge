@@ -13,7 +13,6 @@ import { LayoutSidebarRight } from '../icons/TablerPanelIcons';
 import BulkActionsPanel from './components/BulkActionsPanel';
 import MergeConversationsSheet from './components/MergeConversationsSheet';
 import AddToTicketSheet, { AddConversationsSheet } from './components/AddToTicketSheet';
-import { CUSTOM_FIELDS } from './data/customFields';
 import { formatNoteTime } from './components/notes/EmailNotes';
 import { frtOf } from './data/sla';
 import { recent } from './data/relativeTime';
@@ -246,19 +245,12 @@ function App() {
     || conversationsData.find(c => c.id === selectedId)
     || filteredConversations.find(c => c.id === selectedId);
 
-  // "Add to ticket": the conversation joins the ticket. The ticket keeps its title, assignee and status; tags are combined
-  // and custom fields the ticket leaves empty are filled from the conversation (ticket values win).
-  // Several conversations can be added at once (from the ticket's header); a gap takes the first value found.
+  // "Add to ticket": the conversation joins the ticket. The ticket keeps its title, assignee, status and custom fields
+  // (empty ones stay empty); only tags are combined. Several conversations can be added at once (from the ticket's header).
   const addConversationsToTicket = (conversations, ticketId) => {
     const existing = mergedTickets.find((t) => t.id === ticketId) ?? conversationsData.find((c) => c.id === ticketId);
     const ticket = conversations.reduce(addToTicket, existing);
     fields.setTags(ticket.id, [...new Set([...fields.tagsOf(ticket.id), ...conversations.flatMap((c) => fields.tagsOf(c.id))])]);
-    const ticketValues = fields.customFieldsOf(ticket.id);
-    CUSTOM_FIELDS.forEach((f) => {
-      if (ticketValues[f.id]) return;
-      const value = conversations.map((c) => fields.customFieldsOf(c.id)[f.id]).find(Boolean);
-      if (value) fields.setCustomField(ticket.id, f.id, value);
-    });
     setMergedTickets((tickets) => [ticket, ...tickets.filter((t) => t.id !== ticket.id)]);
     setMergedAwayIds((ids) => [...ids, ...conversations.map((c) => c.id)]);
     logJoined(conversations, ticket, 'added this conversation to');

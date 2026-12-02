@@ -18,6 +18,29 @@ import './MergeConversationsSheet.css';
 
 const dateOf = (time) => time.split(',')[0]; // 'Feb 4, 02:45 PM' -> 'Feb 4'
 
+// The confirm's body when a ticket is known (Figma 4163:3546): the sentence, then a grey box with the ticket's assignee
+// and status, which the conversations inherit, and a line on custom fields (the ticket's stay) and tags (merged), as in
+// App's addConversationsToTicket.
+function TicketValues({ ticket, conversations }) {
+  const { statusOf, assigneeNameOf } = useConversationFields();
+  const status = statusOptions.find((o) => o.value === statusOf(ticket.id)) ?? statusOptions[0];
+  const many = conversations.length > 1;
+  return (
+    <div className="atk-info">
+      <ModalText>
+        You’re about to add {conversations.length} {many ? 'conversations' : 'conversation'} to {ticket.ticketId}. The {many ? 'conversations' : 'conversation'} will inherit this ticket’s values:
+      </ModalText>
+      <div className="atk-info__box">
+        <dl className="atk-info__rows">
+          <dt>Assignee</dt><dd>{assigneeNameOf(ticket.id) || 'Unassigned'}</dd>
+          <dt>Status</dt><dd>{status.label}</dd>
+        </dl>
+        <p className="atk-info__foot">The ticket keeps its custom fields. Tags are merged.</p>
+      </div>
+    </div>
+  );
+}
+
 // A ticket to add to. Hovering turns its ticket icon into a radio button; pressing anywhere on the card picks it.
 // `note`: an extra line at the bottom of the card (e.g. why the AI suggests it)
 export function TicketCard({ ticket, selected, onSelect, note }) {
@@ -136,7 +159,7 @@ function Sheet({ title, onClose, children, footer, confirm }) {
               <Button variant="primary" size="sm" onClick={() => exit(confirm.onConfirm)}>{confirm.action}</Button>
             </>}
           >
-            <ModalText>{confirm.body}</ModalText>
+            {confirm.info || <ModalText>{confirm.body}</ModalText>}
             <ModalNote>{confirm.note}</ModalNote>
           </Modal>
         </div>
@@ -174,7 +197,8 @@ export function AddConversationsSheet({ ticket, candidates, others = [], onClose
       confirm={{
         title: 'Add to ticket',
         body: `You’re about to add ${picked.length} ${picked.length === 1 ? 'conversation' : 'conversations'} to ${ticket.ticketId}.`,
-        note: `Note: Once added to this ticket, ${picked.length === 1 ? 'it' : 'they'} can’t be removed or split back out.`,
+        info: <TicketValues ticket={ticket} conversations={candidates.filter((c) => picked.includes(c.id))} />,
+        note: `Note: Once added, ${picked.length === 1 ? 'conversation' : 'conversations'} can’t be removed or split back out.`,
         action: 'Add to ticket',
         onConfirm: () => onAdd(candidates.filter((c) => picked.includes(c.id))),
       }}
@@ -256,7 +280,8 @@ export default function AddToTicketSheet({ conversations, tickets, others = [], 
       confirm={{
         title: 'Add to ticket',
         body: `You’re about to add ${conversations.length} ${many ? 'conversations' : 'conversation'} to ${tickets.find((t) => t.id === ticketId)?.ticketId ?? 'this ticket'}.`,
-        note: `Note: Once added to this ticket, ${many ? 'they' : 'it'} can’t be removed or split back out.`,
+        info: tickets.find((t) => t.id === ticketId) && <TicketValues ticket={tickets.find((t) => t.id === ticketId)} conversations={conversations} />,
+        note: `Note: Once added, ${many ? 'conversations' : 'conversation'} can’t be removed or split back out.`,
         action: 'Add to ticket',
         onConfirm: () => onAdd(ticketId),
       }}
