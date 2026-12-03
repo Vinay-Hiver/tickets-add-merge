@@ -1,0 +1,7 @@
+/* The close-ticket check: the modal centred on a dimmed backdrop */
+.ctm-backdrop {
+  position: fixed; inset: 0; z-index: 999;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--slateTextTitle) 40%, transparent);
+}
+.ctm-backdrop .hot-modal__body { box-shadow: none; }

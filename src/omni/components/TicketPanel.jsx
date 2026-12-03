@@ -8,6 +8,10 @@ import { CUSTOM_FIELDS } from '../data/customFields';
 import { TAGS } from '../data/tags';
 import { companyOf, domainOf } from '../data/companies';
 import { frtOf, rtOf } from '../data/sla';
+import { useEmailNotes } from '../EmailNotesStore';
+import { formatNoteTime } from './notes/EmailNotes';
+import { SUPPORT_EMAIL, seedNotes } from './ConversationDetail';
+import CloseTicketModal, { unrespondedOf } from './CloseTicketModal';
 import { CO_ASSIGNEE_PEOPLE, NORA_ID, setCoAssignee, useCoAssigneeDemo } from '../coAssigneeDemo';
 
 // The right panel of a merged ticket. The ticket's values are its own (set at merge, editable here); in an email's tab
@@ -27,7 +31,44 @@ export default function TicketPanel({ ticket, emailTab, inboxName }) {
   const email = ticket.emails.find((e) => String(e.id) === emailTab);
   const customer = email && customerEmailOf(email);
 
+  // Closing the ticket while some of its conversations have no reply yet asks first (CloseTicketModal), with an
+  // optional reply that goes to each of those conversations before it closes.
+  const { threads, setThreads } = useEmailNotes();
+  const [closing, setClosing] = React.useState(null); // the unreplied conversations while the modal is open
+  const onStatusChange = (value) => {
+    const waiting = value === 'closed' ? unrespondedOf(ticket, threads) : [];
+    if (waiting.length) setClosing(waiting);
+    else changeStatus(value);
+  };
+  const closeTicket = (text) => {
+    if (text) {
+      const now = new Date();
+      setThreads((all) => {
+        const next = { ...all };
+        closing.forEach((c, i) => {
+          const key = String(c.id);
+          const reply = {
+            id: `reply-${now.getTime()}-${i}`,
+            sender: user.name,
+            email: SUPPORT_EMAIL,
+            time: formatNoteTime(now),
+            at: now.getTime(),
+            initial: user.name.charAt(0),
+            avatarColor: `var(--pastel${user.color.charAt(0).toUpperCase()}${user.color.slice(1)}BorderDefault)`,
+            body: text,
+          };
+          const t = next[key] || { notes: seedNotes(c), pin: null };
+          next[key] = { ...t, replies: [...(t.replies ?? []), reply] };
+        });
+        return next;
+      });
+    }
+    changeStatus('closed');
+    setClosing(null);
+  };
+
   return (
+    <>
     <TicketRightPanel
       inboxName={inboxName}
       ticketId={ticket.ticketId}
@@ -36,7 +77,7 @@ export default function TicketPanel({ ticket, emailTab, inboxName }) {
       assignee={fields.assigneeOf(id)}
       onAssigneeChange={changeAssignee}
       status={fields.statusOf(id)}
-      onStatusChange={changeStatus}
+      onStatusChange={onStatusChange}
       tagOptions={TAGS}
       tags={fields.tagsOf(id)}
       onTagsChange={changeTags}
@@ -63,5 +104,7 @@ export default function TicketPanel({ ticket, emailTab, inboxName }) {
         },
       }}
     />
+    {closing && <CloseTicketModal ticket={ticket} conversations={closing} onCancel={() => setClosing(null)} onClose={closeTicket} />}
+    </>
   );
 }

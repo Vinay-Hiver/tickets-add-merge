@@ -373,6 +373,18 @@ export type TicketConversation = {
   coAssigneePeople?: Assignee[]
 }
 
+/** A folding group header in a ticket's panel: "Ticket details  TKT#137" or "Conversation details  John Smith". */
+function PanelGroup({ open, onToggle, icon, title, meta }: { open: boolean; onToggle: () => void; icon: IconName; title: string; meta?: string }) {
+  return (
+    <button type="button" className="hot-rp-group" aria-expanded={open} onClick={onToggle}>
+      <Icon name={icon} size={16} />
+      <span className="hot-rp-group__title">{title}</span>
+      {meta && <span className="hot-rp-group__meta" title={meta}>{meta}</span>}
+      <Icon name={open ? 'chevrontop' : 'chevrondown'} size={16} />
+    </button>
+  )
+}
+
 /**
  * The right panel inside a merged ticket (Figma: Tickets Add/Merge › 4028:18692 and 4028:18693). The ticket's own
  * values come first and stay editable: Ticket ID, Assignee, Status, Tags, Custom fields and Account details.
@@ -385,7 +397,7 @@ export function TicketRightPanel({ inboxName, ticketId, ticketKey, assignee, onA
   title?: string
   /** The ticket's resolution time, shown as an alert under the heading. */
   sla?: SlaTime
-  /** Starts the ticket's Custom fields folded too (Account details always starts folded), so the conversation below shows on short screens. */
+  /** No longer used: Custom fields and Account details always start folded. */
   sectionsFolded?: boolean
   /** Shown right under the ticket's top block, before its sections (for example the ticket's conversations). */
   afterTicket?: React.ReactNode
@@ -409,8 +421,10 @@ export function TicketRightPanel({ inboxName, ticketId, ticketKey, assignee, onA
 }) {
   const def = getChannel('email')
   const cfSection = def.sections.find((s) => s.id === 'customFields')
-  const person = conversation && sampleAssignees.find((p) => p.value === conversation.assignee)
-  const oldStatus = conversation && (statusOptions.find((o) => o.value === conversation.status) ?? statusOptions[0])
+  // In a conversation's tab the panel is two folding groups, "Ticket details" and "Conversation details", so it is
+  // clear which part is the ticket (shared by its conversations) and which is the open conversation.
+  const [ticketOpen, setTicketOpen] = useState(true)
+  const [convoOpen, setConvoOpen] = useState(true)
 
   // In a conversation's tab, the conversation is the panel's second group: Customize widgets lists its sections under
   // "Conversation", after the ticket's under "Ticket".
@@ -423,24 +437,12 @@ export function TicketRightPanel({ inboxName, ticketId, ticketKey, assignee, onA
           {conversation.nav}
         </div>
         {conversation.sla && <SlaAlert kind="frt" status={conversation.sla.status} time={conversation.sla.time} />}
-        <div className="hot-rp-fields">
-          {/* The values are history: hovering one explains why, in a tooltip to the value's left */}
-          <Row icon="assigned" label="Assignee">
-            <Tooltip content="Assignee is managed on the ticket now. Change it above." placement="left" portal>
-              <span className="hot-rp-history" tabIndex={0}>
-                {person ? <><Avatar initial={person.label.charAt(0)} size="small" color={person.color} />{person.label.replace(/ \(Me\)$/, '')}</> : 'None'}
-              </span>
-            </Tooltip>
-          </Row>
-          <Row icon="flag" label="Status">
-            <Tooltip content="Status is managed on the ticket now. Change it above." placement="left" portal>
-              <span className="hot-rp-history" tabIndex={0}>{oldStatus && <Icon name={oldStatus.icon} size={16} />}{oldStatus?.label}</span>
-            </Tooltip>
-          </Row>
-          {conversation.coAssigneePeople && (
+        {/* No assignee or status here: the conversation takes the ticket's (above). Only the co-assignee demo adds a row. */}
+        {conversation.coAssigneePeople && (
+          <div className="hot-rp-fields">
             <AssigneeField key={`co-${conversation.subject}`} label="Co-assignee" icon="team" people={conversation.coAssigneePeople} value={conversation.coAssignee ?? 'none'} onChange={conversation.onCoAssigneeChange} />
-          )}
-        </div>
+          </div>
+        )}
       </section>
     ),
     sections: [
@@ -453,25 +455,42 @@ export function TicketRightPanel({ inboxName, ticketId, ticketKey, assignee, onA
     ],
   }
 
+  const group = conversationGroup ? { title: 'Conversation', heading: conversationGroup.heading, sections: conversationGroup.sections } : defaultConversationGroup || undefined
+  const folding = !!group
+  const showTicket = !folding || ticketOpen
+  const secondary = group && {
+    title: group.title,
+    heading: (
+      <>
+        <PanelGroup open={convoOpen} onToggle={() => setConvoOpen(!convoOpen)} icon="mailbox" title="Conversation details" meta={conversation?.contact.name} />
+        {convoOpen && group.heading}
+      </>
+    ),
+    sections: convoOpen ? group.sections : [],
+  }
+
   return (
     <RightPanel
       key={`ticket-${ticketKey}`} aria-label="Ticket details" tabs={def.tabs} customizeWidgets title="Ticket"
-      secondary={conversationGroup ? { title: 'Conversation', heading: conversationGroup.heading, sections: conversationGroup.sections } : defaultConversationGroup || undefined}
+      className={folding ? 'hot-right-panel--groups' : undefined}
+      secondary={secondary}
     >
-      <RightPanelTop title={title ?? inboxName} alert={sla && <SlaAlert kind="rt" status={sla.status} time={sla.time} />}>
+      {folding && <PanelGroup open={ticketOpen} onToggle={() => setTicketOpen(!ticketOpen)} icon="ticket" title="Ticket details" meta={ticketId} />}
+      {showTicket && <RightPanelTop title={title ?? inboxName} alert={sla && <SlaAlert kind="rt" status={sla.status} time={sla.time} />}>
         <Row icon="ticket" label="Ticket ID"><span className="hot-rp-ticket-id">{ticketId}</span></Row>
         <AssigneeField key={`assignee-${ticketKey}`} value={assignee} onChange={onAssigneeChange} />
         <StatusField key={`status-${ticketKey}`} value={status} onChange={onStatusChange} />
         <TagsField key={`tags-${ticketKey}`} options={tagOptions} value={tags} onChange={onTagsChange} />
-      </RightPanelTop>
-      {afterTicket}
-      {cfSection && customFieldsSection(cfSection, customFields, ticketKey, onCustomFieldChange, !sectionsFolded)}
-      <RightPanelSection key="ticketAccount" id="ticketAccount" title="Account details" icon="building" defaultExpanded={false}>
+      </RightPanelTop>}
+      {showTicket && afterTicket}
+      {/* A ticket's Custom fields and Account details start folded, so the open conversation's details show without scrolling */}
+      {showTicket && cfSection && customFieldsSection(cfSection, customFields, ticketKey, onCustomFieldChange, false)}
+      {showTicket && <RightPanelSection key="ticketAccount" id="ticketAccount" title="Account details" icon="building" defaultExpanded={false}>
         <Row icon="building" label="Account">{account.name}</Row>
         <Row icon="domain" label="Domain">{account.domain}</Row>
         <Row icon="contact" label="Contacts">{account.contacts}</Row>
         <Row icon="previousconversations" label="Conversations" link>{account.conversations}</Row>
-      </RightPanelSection>
+      </RightPanelSection>}
     </RightPanel>
   )
 }

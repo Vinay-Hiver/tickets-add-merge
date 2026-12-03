@@ -286,3 +286,19 @@
 .hot-rp-top__title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hot-rp-top__title-row .hot-rp-top__title { flex: 1; min-width: 0; }
 .hot-rp-truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A merged ticket's panel in a conversation's tab: two folding groups, "Ticket details" and "Conversation details" */
+.hot-rp-group { display: flex; align-items: center; gap: 8px; width: 100%; padding: 14px 20px; border: 0; border-bottom: 1px solid var(--slateBorderMild); background: var(--slateSurfaceSubtle); font: var(--fontWeightMedium) 14px/20px var(--fontFamily); color: var(--slateTextTitle); text-align: left; cursor: pointer; }
+.hot-rp-group svg { flex: none; color: var(--slateIconsSubtle); }
+.hot-rp-group__title { flex: none; }
+.hot-rp-group__meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fontWeightRegular); color: var(--slateTextSubtle); }
+.hot-rp-group:hover { background: var(--slateSurfaceSubtle100Hover); }
+/* The group header is the divider: the conversation's heading needs no top border, and the ticket group's last section no bottom one */
+.hot-right-panel--groups .hot-rp-top--conversation { border-top: 0; }
+.hot-right-panel--groups .hot-rp-sections + .hot-rp-group { border-top: 1px solid var(--slateBorderMild); }
+.hot-right-panel--groups .hot-rp-sections:has(+ .hot-rp-group) .hot-rp-sortable:last-child .hot-rp-section { border-bottom: 0; }
+.hot-right-panel--groups .hot-rp-sections:empty + .hot-rp-group { border-top: 0; }
+/* The group header's grey would cover the panel's left line (an inset shadow), so it draws the line too */
+.hot-rp-group { box-shadow: inset 1px 0 0 var(--slateBorderLight); }
+/* The group icon sits in the same 22px box as a section's icon, so icons and titles line up with the sections' */
+.hot-rp-group > svg:first-child { margin: 0 3px; }

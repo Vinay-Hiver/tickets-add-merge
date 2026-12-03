@@ -38,11 +38,11 @@ import smallForwardIcon from '../assets/icons/small-forward.svg';
 import chevronDownIcon from '../assets/icons/s-chevron-down.svg';
 import { NOTES_ALWAYS_ON_TICKET, SENTIMENT_DEMO } from '../pageVariant';
 
-const SUPPORT_EMAIL = 'support@hiver.com';
+export const SUPPORT_EMAIL = 'support@hiver.com';
 
 // Notes and activity live in the thread itself (ported from the "Activity and Notes - All Channels" prototype).
 // Every email thread starts with one note from Michael after the first message.
-const seedNotes = (conversation) => (conversation.emails ? [] : [{
+export const seedNotes = (conversation) => (conversation.emails ? [] : [{
   id: `seed-${conversation.id}`,
   authorId: 'michael',
   author: 'Michael Scott',
