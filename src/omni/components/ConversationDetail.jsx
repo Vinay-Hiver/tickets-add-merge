@@ -603,7 +603,7 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
   const threadEmails = [...threadMessages, ...(notesThread?.replies ?? [])];
   const previousOf = (list, msg) => list[list.findIndex((m) => m.id === msg.id) - 1];
 
-  // A ticket note inside a conversation's tab: worded "added a note on the ticket" so it isn't mistaken for the
+  // A ticket note inside a conversation's tab: worded "added a note to the ticket" so it isn't mistaken for the
   // conversation's own. Its actions act on the ticket's copy, so a change shows in every conversation.
   const renderTicketNote = (note, copy = 'ticket') => {
     const id = `${copy}-${note.id}`;

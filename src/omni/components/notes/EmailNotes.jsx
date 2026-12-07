@@ -271,7 +271,7 @@ function NoteHeading({ note, onTicket }) {
   return (
     <div className="en-note__heading">
       <span className="en-note__name">{personLabel({ id: note.authorId, name: note.author }, user.id, { start: true })}</span>
-      <span className="en-note__action">{note.replyTo ? 'replied to' : onTicket ? 'added a note on the ticket' : 'added a note'}</span>
+      <span className="en-note__action">{note.replyTo ? 'replied to' : onTicket ? 'added a note to the ticket' : 'added a note'}</span>
       {note.replyTo && (selfReply
         ? <span className="en-note__name">{note.authorId === user.id ? 'yourself' : 'their note'}</span>
         : <span className="en-note__name">{personLabel({ id: note.replyTo.authorId, name: note.replyTo.author }, user.id)}</span>)}
@@ -580,7 +580,7 @@ export function NoteComposer({ editing, replyTo, ticketId, ticketFixed = false, 
               </>
             )}
           </span>
-          <span className="en-composer__hint">Only your team sees notes</span>
+          <span className="en-composer__hint">Only your team can see notes</span>
         </div>
         {replyTo && <NoteQuote author={replyTo.author} body={replyTo.body} onClick={onQuoteClick} />}
         <div className="en-composer__field">
