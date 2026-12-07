@@ -18,7 +18,6 @@ import { emailTabLabel } from './emailTabLabel';
 import { frtOf } from '../data/sla';
 import { Badge } from '../../components/Badge';
 import { ArrowBarToLeft } from '../../icons/TablerPanelIcons';
-import HoverHighlight from './HoverHighlight';
 import ConversationMenu, { VIEW_ONLY_NOTES } from './ConversationMenu';
 // The Note icon from Figma (Activity - Notes › 12:24260), used as it is.
 import noteIcon from '../assets/icons/note.svg';
@@ -289,20 +288,6 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
   // The Slack channels the open conversation is shared to (none on a ticket's Overview).
   const channels = openEmail ? slackChannelsFor(openEmail.id) : [];
   // A merged ticket's Slack channels: every channel any of its conversations is shared to, each once (new-ui tabs)
-  // Rows a ⌘ + hover demo highlight attaches to (merged tickets)
-  const tabsRowRef = React.useRef(null);
-  // The ⌘ + hover highlight on the tabs row covers the Slack channel tabs and the add button, not "Conversation"
-  const slackTabsBox = (row) => {
-    const parts = [...row.querySelectorAll('.hot-tab')].slice(1);
-    const add = row.querySelector('.detail-email-chip--add');
-    if (add) parts.push(add);
-    if (!parts.length) return null;
-    const rects = parts.map((p) => p.getBoundingClientRect());
-    const rowRect = row.getBoundingClientRect();
-    // Full row height, so it lines up with the row as before; 4px past the ends
-    return { left: Math.min(...rects.map((r) => r.left)) - 4, right: Math.max(...rects.map((r) => r.right)) + 4, top: rowRect.top, bottom: rowRect.bottom };
-  };
-  const chipsRowRef = React.useRef(null);
   const ticketChannels = emails ? [...new Set(emails.flatMap((e) => slackChannelsFor(e.id)))] : [];
   const convoId = source ? String(source.id) : null;
   const notesThread = (convoId && threads[convoId]) || (source ? { notes: seedNotes(source), pin: null } : null);
@@ -744,9 +729,7 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
             conversations are chips under them: one per conversation (no Overview), with its unread dot and overdue
             FRT ⚡ (the earlier layout, Figma 4026:14306 / 4068:299, with today's data). */}
         {emails && (
-          <div className="detail-tabs-row" ref={tabsRowRef}>
-            {/* Demo: ⌘ + hover labels the tabs */}
-            <HoverHighlight targetRef={tabsRowRef} label="Slack internal collaboration" placement="top" getBox={slackTabsBox} />
+          <div className="detail-tabs-row">
             <Tabs
               className="detail-tabs"
               aria-label="Conversation views"
@@ -769,9 +752,7 @@ const ConversationDetail = ({ conversation, signatures, setSignatures, defaultSi
           </div>
         )}
         {emails && tab === 'conversation' && (
-          <div className="detail-email-chips" role="tablist" aria-label="Merged conversations" ref={chipsRowRef}>
-            {/* Demo: ⌘ + hover labels the chips */}
-            <HoverHighlight targetRef={chipsRowRef} label="Conversations in this ticket" placement="top" />
+          <div className="detail-email-chips" role="tablist" aria-label="Merged conversations">
             {/* A co-assignee only sees the conversations they're co-assignee on */}
             {[...emails.filter((e) => !limited || limitedTo.includes(String(e.id))).map((e) => ({ value: String(e.id), label: emailTabLabel(e), email: e }))].map((chip) => (
               <button

@@ -129,7 +129,7 @@
 
 /* Ticket title list (Figma 4020:9048) */
 .mc-title-list {
-  box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 6px;
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 6px;
   border: 1px solid var(--slateBorderMild); border-radius: 8px; background: var(--slateSurfaceWhite);
   box-shadow: 0 4px 12px var(--slateBorderLight);
 }
@@ -252,34 +252,6 @@
 /* The HOT tooltip is one 24px line; a tooltip with a line break grows to fit both lines */
 .hot-tooltip:has(br) { height: auto; padding: 3px 8px; text-align: left; }
 
-/* Demo highlight (⌘ held over a part, Figma 4122:15577): that part gets a green tint laid over everything in it
-   (above its cards), reaching 10px past it, with a label outside the sheet. Drawn as an overlay, so nothing moves. */
-.mc-annot { position: relative; }
-.mc-annot::after {
-  content: ''; position: absolute; inset: -10px; z-index: 10; border-radius: 14px; pointer-events: none;
-  background: transparent; opacity: 0; transition: opacity 150ms ease; /* no tint: the dim around it marks the part */
-}
-.mc-annot.is-on::after { opacity: 1; }
-/* ⌘ + hover: everything but the highlighted part is dimmed, in the modal backdrop's colour. A box over the part with
-   a huge shadow around it does the dimming, so the part shows through clear. Above the sheet; the label sits above it. */
-.mc-spotlight {
-  position: fixed; z-index: 20; border-radius: 14px; pointer-events: none;
-  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--slateTextTitle) 50%, transparent);
-  opacity: 0; transition: opacity 150ms ease;
-}
-.mc-spotlight.is-on { opacity: 1; }
-.mc-annot-label {
-  position: fixed; z-index: 21; transform: translate(calc(-100% - 64px), -50%); pointer-events: none;
-  padding: 8px 20px; border-radius: 999px; white-space: nowrap;
-  background: var(--slateSurfaceWhite); /* white pill and connector, on the dim */
-  font: var(--fontWeightRegular) 16px/24px var(--fontFamily); color: var(--slateTextTitle);
-}
-/* The connector from the pill to the tinted section (the pill sits 64px out; the tint reaches 10px past the section) */
-.mc-annot-label::after {
-  content: ''; position: absolute; left: 100%; top: 50%; width: 46px; height: 2px; transform: translateY(-50%); /* to the cutout, 18px out */
-  background: inherit;
-}
-
 /* AI recommendations in the add sheets: a violet box (no outline) named "AI recommendations", with how many were
    found, an optional action and a fold toggle; the usual cards inside, each with its reason at the bottom */
 .mc-ai { display: flex; flex-direction: column; border-radius: 8px; background: var(--pastelViolet100); }
@@ -303,3 +275,14 @@
 /* "Learn more" after the ticket title's helper text */
 .mc-learn-more { color: var(--primaryTextLabel); text-decoration: none; }
 .mc-learn-more:hover { text-decoration: underline; }
+/* "Select a conversation": the label and what picking does, then the dropdown */
+.mc-select-field { display: flex; flex-direction: column; gap: 8px; }
+.mc-select-head { display: flex; flex-direction: column; gap: 2px; }
+.mc-select-help { margin: 0; }
+.mc-ticket-row__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A value that fills in once a conversation is picked: a subtle grey dash */
+.mc-pending { color: var(--slateTextDisabled); }
+
+/* Description is a link until it's opened */
+.mc-add-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 0; border: 0; background: none; font: var(--fontWeightMedium) 14px/20px var(--fontFamily); color: var(--primaryTextLabel); cursor: pointer; }
+.mc-add-link:hover { text-decoration: underline; }

@@ -13,8 +13,8 @@ import { sampleAssignees, statusOptions } from '../../patterns/RightPanel/data/o
 import { useConversationFields } from '../ConversationFields';
 import { companyOf, domainOf } from '../data/companies';
 import { mergeCustomFields, mergeStatus } from '../data/merge';
+import { CUSTOM_FIELDS } from '../data/customFields';
 import { CLASSIC_MERGE_SHEET } from '../pageVariant';
-import useCmdHeld from '../useCmdHeld';
 import './MergeConversationsSheet.css';
 
 // Figma: Tickets Add/Merge › Merge conversations side sheet (4015:129) and its ticket title list (4020:9048).
@@ -23,7 +23,7 @@ const dateOf = (time) => time.split(',')[0]; // 'Feb 4, 02:45 PM' -> 'Feb 4'
 const customerOf = (c) => c.messages?.[0]?.sender ?? c.sender;
 const startedOn = (c) => dateOf(c.messages?.[0]?.time ?? c.time);
 
-// The Ticket title field: picking a conversation makes its subject, assignee and status the ticket's.
+// The conversation picker: picking one makes its subject, assignee and status the ticket's. Nothing is picked at first.
 // The list follows Figma 4020:9048 without its search (only a handful of emails are merged at once).
 function TicketTitleSelect({ conversations, value, onChange }) {
   const { statusOf, assigneeNameOf } = useConversationFields();
@@ -33,16 +33,30 @@ function TicketTitleSelect({ conversations, value, onChange }) {
   const current = conversations.find((c) => c.id === value);
   const close = () => setOpen(false);
   const choose = (id) => { onChange(id); close(); };
+  // The dropdown has focus when the sheet opens (the first thing to do is pick a conversation); Enter, Space or ↓ opens it
+  React.useEffect(() => { ref.current?.querySelector('input')?.focus({ preventScroll: true }); }, []);
+  const onKeyDown = (e) => {
+    if (open || !['Enter', ' ', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    setOpen(true);
+  };
 
   return (
-    <>
+    <div className="mc-select-field">
       {/* The HOT dropdown field: a read-only Input with a chevron (Storybook › Input › Affixes) */}
-      <div ref={ref} className="mc-select" onClick={() => setOpen((o) => !o)}>
+      {/* The label, then what picking does, then the dropdown (the Input's own helper text would sit under it) */}
+      <div className="mc-select-head">
+        <span id="mc-select-label" className="hot-field__label">Select a conversation</span>
+        <p id="mc-select-help" className="hot-field__helper mc-select-help">
+          Title, assignee and status come from the conversation you select.{' '}
+          {/* No page to go to yet */}
+          <a href="#" className="mc-learn-more" onClick={(e) => e.preventDefault()}>Learn more</a>
+        </p>
+      </div>
+      <div ref={ref} className="mc-select" onClick={() => setOpen((o) => !o)} onKeyDown={onKeyDown}>
         <Input
-          label="Ticket title" size="md" fullWidth readOnly value={current?.subject ?? ''}
-          helperText={<>Title, assignee and status come from the conversation you pick.{' '}
-            {/* No page to go to yet; it doesn't open the list either */}
-            <a href="#" className="mc-learn-more" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>Learn more</a></>}
+          size="md" fullWidth readOnly value={current?.subject ?? ''} placeholder="Select conversation"
+          aria-labelledby="mc-select-label" aria-describedby="mc-select-help"
           suffix={<Icon name="chevrondown" size={16} />} aria-haspopup="listbox" aria-expanded={open}
         />
       </div>
@@ -73,9 +87,12 @@ function TicketTitleSelect({ conversations, value, onChange }) {
           })}
         </div>
       </Popover>
-    </>
+    </div>
   );
 }
+
+// Before a conversation is picked, Title, Assignee and Status show a subtle grey dash
+const Pending = () => <span className="mc-pending" aria-label="Not picked yet">-</span>;
 
 function TicketRow({ icon, label, children, top }) {
   return (
@@ -215,12 +232,15 @@ export default function MergeConversationsSheet({ conversations: preselected, so
   // from the list starts straight at the ticket preview.
   const [picked, setPicked] = React.useState(source ? null : preselected);
   const conversations = picked ?? [];
-  const [titleId, setTitleId] = React.useState(preselected?.[0]?.id ?? source?.id);
+  // No conversation is picked to start with: the ticket's title, assignee, status and custom fields stay empty until one is
+  const [titleId, setTitleId] = React.useState(null);
   // The new ticket's description (optional), as in Create / Convert to ticket
   const [description, setDescription] = React.useState('');
+  // Description starts as a link, so the conversations list below sits higher up
+  const [descOpen, setDescOpen] = React.useState(false);
   // Custom fields, editable before merging (as in Convert to ticket). Each starts from the base's own value (empty stays
   // empty) and starts over when the base changes.
-  const pickedFields = React.useMemo(() => mergeCustomFields(conversations, titleId, customFieldsOf), [conversations, titleId, customFieldsOf]);
+  const pickedFields = React.useMemo(() => (titleId ? mergeCustomFields(conversations, titleId, customFieldsOf) : CUSTOM_FIELDS), [conversations, titleId, customFieldsOf]);
   const [fieldValues, setFieldValues] = React.useState({});
   React.useEffect(() => {
     setFieldValues(Object.fromEntries(pickedFields.map((f) => [f.id, f.value ?? ''])));
@@ -241,51 +261,20 @@ export default function MergeConversationsSheet({ conversations: preselected, so
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // For demos: holding ⌘ over one part of the sheet tints that part and labels it outside the sheet, "Ticket details"
-  // or "Conversation details" (Figma: Tickets Add/Merge › 4122:15577). One part at a time.
-  const cmd = useCmdHeld();
-  const ticketRef = React.useRef(null);
-  const convosRef = React.useRef(null);
-  const [hovered, setHovered] = React.useState(null); // 'ticket' | 'convos' | null
-  const [label, setLabel] = React.useState(null);
-  // The whole page dims (the modal backdrop's colour) except the highlighted part. Its box stays after ⌘ is let go,
-  // so the dim fades out where it was.
-  const [spot, setSpot] = React.useState(null);
-  const shown = cmd ? hovered : null;
-  React.useLayoutEffect(() => {
-    if (!shown) { setLabel(null); return undefined; }
-    const [ref, text] = shown === 'ticket' ? [ticketRef, 'Ticket details'] : [convosRef, 'Conversation details'];
-    const place = () => {
-      if (!ref.current) return;
-      const b = ref.current.getBoundingClientRect();
-      setLabel({ text, left: b.left, top: b.top + b.height / 2 });
-      setSpot({ left: b.left - 18, top: b.top - 18, width: b.width + 36, height: b.height + 36 }); // 8px past the tint's 10px reach
-    };
-    place();
-    window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
-  }, [shown, picked]);
-  const annot = (key) => ({
-    className: `mc-annot${shown === key ? ' is-on cmd-locked' : ''}`, // nothing inside responds while highlighted
-    onMouseEnter: () => setHovered(key),
-    onMouseLeave: () => setHovered((h) => (h === key ? null : h)),
-  });
-
   // Assignee: always the base's. No assignee on the base means an unassigned ticket.
-  const assignee = sampleAssignees.find((x) => x.value === assigneeOf(titleId));
+  const base = conversations.find((c) => c.id === titleId);
+  const assignee = base && sampleAssignees.find((x) => x.value === assigneeOf(titleId));
   // Status: the base's, unless it's Closed while another conversation is still open or pending
-  const ticketStatus = CLASSIC_MERGE_SHEET ? { value: statusOf(titleId), fromId: titleId } : mergeStatus(conversations, titleId, statusOf);
-  const statusFrom = ticketStatus.fromId !== titleId ? conversations.find((c) => c.id === ticketStatus.fromId) : null;
-  const status = statusOptions.find((o) => o.value === ticketStatus.value) ?? statusOptions[0];
+  const ticketStatus = !base ? null : CLASSIC_MERGE_SHEET ? { value: statusOf(titleId), fromId: titleId } : mergeStatus(conversations, titleId, statusOf);
+  const statusFrom = ticketStatus && ticketStatus.fromId !== titleId ? conversations.find((c) => c.id === ticketStatus.fromId) : null;
+  const status = ticketStatus && (statusOptions.find((o) => o.value === ticketStatus.value) ?? statusOptions[0]);
 
   return createPortal(
     <div className={`mc-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
-      {spot && <div className={`mc-spotlight${shown ? ' is-on' : ''}`} style={spot} aria-hidden="true" />}
-      {label && <div className="mc-annot-label" style={{ left: label.left, top: label.top }}>{label.text}</div>}
       <aside className={`mc-sheet${confirm !== 'hidden' ? ' is-faded' : ''}`} aria-hidden={confirm !== 'hidden'} role="dialog" aria-modal="true" aria-labelledby="mc-title">
         <header className="mc-header">
           <div>
-            <h2 id="mc-title" className="mc-header__title">Merge conversations into a ticket</h2>
+            <h2 id="mc-title" className="mc-header__title">Merge conversations into a new ticket</h2>
           </div>
           <Button variant="ghost" size="sm" iconOnly aria-label="Close" onClick={() => exit(onClose)}>
             <Icon name="close" size={16} />
@@ -293,20 +282,24 @@ export default function MergeConversationsSheet({ conversations: preselected, so
         </header>
 
         {picked === null ? (
-          <PickStep source={source} candidates={candidates} others={others} onCancel={() => exit(onClose)} onNext={(list) => { setTitleId(source.id); setPicked(list); }} />
+          <PickStep source={source} candidates={candidates} others={others} onCancel={() => exit(onClose)} onNext={(list) => { setTitleId(null); setPicked(list); }} />
         ) : (
         <>
         <div className="mc-body">
-          <section {...annot('ticket')} ref={ticketRef}>
+          <section>
             <h3 className="mc-section-title">Ticket preview</h3>
             <div className="mc-card mc-ticket">
               <TicketTitleSelect conversations={conversations} value={titleId} onChange={setTitleId} />
               <div className="mc-ticket__fields">
+                {/* Empty until a conversation is picked */}
+                <TicketRow icon="ticket" label="Ticket title">
+                  {base ? <span className="mc-ticket-row__text">{base.subject}</span> : <Pending />}
+                </TicketRow>
                 <TicketRow icon="assigned" label="Assignee">
-                  {assignee ? <><Avatar initial={assignee.label[0]} size="small" color={assignee.color} showStatus />{assignee.label.replace(/ \(Me\)$/, '')}</> : 'Unassigned'}
+                  {!base ? <Pending /> : assignee ? <><Avatar initial={assignee.label[0]} size="small" color={assignee.color} showStatus />{assignee.label.replace(/ \(Me\)$/, '')}</> : 'Unassigned'}
                 </TicketRow>
                 <TicketRow icon="flag" label="Status">
-                  <Icon name={status.icon} size={16} />{status.label}
+                  {status ? <><Icon name={status.icon} size={16} />{status.label}</> : <Pending />}
                   {/* The base is Closed, but another conversation isn't: say why the ticket isn't Closed */}
                   {statusFrom && (
                     <Tooltip content={"Some conversations you’re merging are still active, so the ticket isn’t closed"} placement="top">
@@ -322,10 +315,11 @@ export default function MergeConversationsSheet({ conversations: preselected, so
                   <div key={f.id} className="mc-ticket__cf-row">
                     <span className="mc-ticket-row__label"><Icon name={f.kind === 'number' ? 'hashnumber' : 'text'} size={14} />{f.label}</span>
                     <div className="mc-ticket__cf-value">
+                      {/* Before a conversation is picked: disabled, with "-" as for title, assignee and status */}
                       <Input
-                        size="sm" fullWidth placeholder="Empty" aria-label={f.label}
+                        size="sm" fullWidth placeholder={base ? 'Empty' : '-'} aria-label={f.label}
                         inputMode={f.kind === 'number' ? 'decimal' : undefined}
-                        value={fieldValues[f.id] ?? ''}
+                        value={fieldValues[f.id] ?? ''} disabled={!base}
                         onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))}
                       />
                     </div>
@@ -333,13 +327,19 @@ export default function MergeConversationsSheet({ conversations: preselected, so
                 ))}
               </div>}
               <div className="mc-ticket__divider" />
-              <Textarea label="Description" placeholder="Add a description" fullWidth rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+              {descOpen ? (
+                <Textarea label="Description" placeholder="Add a description" fullWidth rows={3} autoFocus value={description} onChange={(e) => setDescription(e.target.value)} />
+              ) : (
+                <button type="button" className="mc-add-link" onClick={() => setDescOpen(true)}>
+                  <Icon name="add" size={14} />Add description
+                </button>
+              )}
             </div>
           </section>
 
-          <section {...annot('convos')} ref={convosRef}>
+          <section>
             <h3 className="mc-section-title">Conversations in this ticket</h3>
-            <p className="mc-section-subtitle">Each keeps its own thread, replies and notes.</p>
+            <p className="mc-section-subtitle">Each conversation keeps its own email thread and notes.</p>
             <div className="mc-emails">
               {conversations.map((c) => (
                 <div key={c.id} className="mc-email">
@@ -366,7 +366,8 @@ export default function MergeConversationsSheet({ conversations: preselected, so
 
         <footer className="mc-footer">
           <Button variant="secondary" size="sm" onClick={() => exit(onClose)}>Cancel</Button>
-          <Button variant="primary" size="sm" onClick={openConfirm}>Merge</Button>
+          {/* Merging needs the conversation the ticket is made from */}
+          <Button variant="primary" size="sm" disabled={!base} onClick={openConfirm}>Merge</Button>
         </footer>
         </>
         )}
@@ -377,15 +378,15 @@ export default function MergeConversationsSheet({ conversations: preselected, so
         <div className={`mc-confirm${confirm === 'out' ? ' is-leaving' : ''}`}>
           <Modal
             width={500}
-            title="Merge conversations"
+            title="Merge conversations?"
             onClose={cancelConfirm}
             actions={<>
               <Button variant="secondary" size="sm" onClick={cancelConfirm}>Cancel</Button>
               <Button variant="primary" size="sm" onClick={() => exit(() => onMerge(titleId, conversations, description, CLASSIC_MERGE_SHEET ? undefined : fieldValues))}>Merge and create ticket</Button>
             </>}
           >
-            <ModalText>You’re about to merge {conversations.length} conversations into a ticket.</ModalText>
-            <ModalNote>Note: Once merged, they can’t be removed or split back out.</ModalNote>
+            <ModalText>You’re about to merge {conversations.length} conversations into a new ticket.</ModalText>
+            <ModalNote>Once merged, you can’t separate or remove these conversations from the ticket.</ModalNote>
           </Modal>
         </div>
       )}

@@ -19,7 +19,7 @@ import './MergeConversationsSheet.css';
 const dateOf = (time) => time.split(',')[0]; // 'Feb 4, 02:45 PM' -> 'Feb 4'
 
 // The confirm's body when a ticket is known (Figma 4163:3546): the sentence, then a grey box with the ticket's assignee
-// and status, which the conversations inherit, and a line on custom fields (the ticket's stay) and tags (merged), as in
+// and status, which the conversations take on, and a line on custom fields (the conversations' are removed) and tags (added to the ticket's), as in
 // App's addConversationsToTicket.
 function TicketValues({ ticket, conversations }) {
   const { statusOf, assigneeNameOf } = useConversationFields();
@@ -28,14 +28,14 @@ function TicketValues({ ticket, conversations }) {
   return (
     <div className="atk-info">
       <ModalText>
-        You’re about to add {conversations.length} {many ? 'conversations' : 'conversation'} to {ticket.ticketId}. The {many ? 'conversations' : 'conversation'} will inherit this ticket’s values:
+        You’re about to add {conversations.length} {many ? 'conversations' : 'conversation'} to {ticket.ticketId}. {many ? 'They’ll' : 'It’ll'} take on the ticket’s assignee, status, and custom fields.
       </ModalText>
       <div className="atk-info__box">
         <dl className="atk-info__rows">
           <dt>Assignee</dt><dd>{assigneeNameOf(ticket.id) || 'Unassigned'}</dd>
           <dt>Status</dt><dd>{status.label}</dd>
         </dl>
-        <p className="atk-info__foot">The ticket keeps its custom fields. Tags are merged.</p>
+        <p className="atk-info__foot">{many ? 'The conversations’ custom fields are removed. Their tags' : 'The conversation’s custom fields are removed. Its tags'} are added to the ticket’s tags.</p>
       </div>
     </div>
   );
@@ -195,10 +195,10 @@ export function AddConversationsSheet({ ticket, candidates, others = [], onClose
       title={`Add conversation to Ticket - ${ticket.ticketId}`}
       onClose={onClose}
       confirm={{
-        title: 'Add to ticket',
+        title: picked.length === 1 ? 'Add conversation to this ticket?' : 'Add conversations to this ticket?',
         body: `You’re about to add ${picked.length} ${picked.length === 1 ? 'conversation' : 'conversations'} to ${ticket.ticketId}.`,
         info: <TicketValues ticket={ticket} conversations={candidates.filter((c) => picked.includes(c.id))} />,
-        note: `Note: Once added, ${picked.length === 1 ? 'conversation' : 'conversations'} can’t be removed or split back out.`,
+        note: `Once added, you can’t remove ${picked.length === 1 ? 'this conversation' : 'these conversations'} from the ticket.`,
         action: 'Add to ticket',
         onConfirm: () => onAdd(candidates.filter((c) => picked.includes(c.id))),
       }}
@@ -273,15 +273,20 @@ export default function AddToTicketSheet({ conversations, tickets, others = [], 
     : q ? `No ticket for ${domain} matches "${query.trim()}".`
     : `There are no tickets for ${domain} in this inbox yet.`;
 
+  // Selecting the ticket comes first (the one thing to do); the conversations being added are below it. The search has
+  // focus when the sheet opens.
+  const searchRef = React.useRef(null);
+  React.useEffect(() => { searchRef.current?.querySelector('input')?.focus({ preventScroll: true }); }, []);
+
   return (
     <Sheet
-      title={many ? 'Add conversations to a ticket' : 'Add conversation to a ticket'}
+      title={many ? 'Add conversations to an existing ticket' : 'Add conversation to an existing ticket'}
       onClose={onClose}
       confirm={{
-        title: 'Add to ticket',
+        title: many ? 'Add conversations to this ticket?' : 'Add conversation to this ticket?',
         body: `You’re about to add ${conversations.length} ${many ? 'conversations' : 'conversation'} to ${tickets.find((t) => t.id === ticketId)?.ticketId ?? 'this ticket'}.`,
         info: tickets.find((t) => t.id === ticketId) && <TicketValues ticket={tickets.find((t) => t.id === ticketId)} conversations={conversations} />,
-        note: `Note: Once added, ${many ? 'conversations' : 'conversation'} can’t be removed or split back out.`,
+        note: `Once added, you can’t remove ${many ? 'these conversations' : 'this conversation'} from the ticket.`,
         action: 'Add to ticket',
         onConfirm: () => onAdd(ticketId),
       }}
@@ -292,19 +297,17 @@ export default function AddToTicketSheet({ conversations, tickets, others = [], 
         </footer>
       )}
     >
-      <section className="mc-pick-section">
-        <h3 className="mc-pick-label">Adding {conversations.length} {many ? 'conversations' : 'conversation'}</h3>
-        {conversations.map((c) => <PickCard key={c.id} conversation={c} fixed />)}
-      </section>
       <section className="mc-pick-section mc-pick-section--into">
         <h3 className="mc-pick-label mc-pick-label--info">
-          Choose a ticket
-          <Tooltip content={<>Only tickets from {companyOf(conversation)} ({domain}) are shown.<br />Once added, conversations can’t be removed.</>} placement="right" portal>
+          Select a ticket
+          <Tooltip content={`You’ll only see tickets that match the domain of the selected ${many ? 'conversations' : 'conversation'}.`} placement="right" portal>
             <span className="mc-pick-info" tabIndex={0} aria-label="About these tickets"><Icon name="info" size={14} /></span>
           </Tooltip>
         </h3>
         <div className="mc-card mc-pick">
-          <Input search size="md" fullWidth placeholder="Search by ticket ID or title" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search by ticket ID or title" />
+          <div ref={searchRef}>
+            <Input search size="md" fullWidth placeholder="Search by ticket ID or title" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search by ticket ID or title" />
+          </div>
           <div className="mc-filters">
             <FilterChip icon="flag">Status</FilterChip>
             <FilterChip icon="tag">Tag</FilterChip>
@@ -331,6 +334,10 @@ export default function AddToTicketSheet({ conversations, tickets, others = [], 
             )}
           </div>
         </div>
+      </section>
+      <section className="mc-pick-section">
+        <h3 className="mc-pick-label">Adding {conversations.length} {many ? 'conversations' : 'conversation'}</h3>
+        {conversations.map((c) => <PickCard key={c.id} conversation={c} fixed />)}
       </section>
     </Sheet>
   );
