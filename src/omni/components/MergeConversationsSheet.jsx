@@ -339,7 +339,7 @@ export default function MergeConversationsSheet({ conversations: preselected, so
 
           <section>
             <h3 className="mc-section-title">Conversations in this ticket</h3>
-            <p className="mc-section-subtitle">Each conversation keeps its own email thread and notes.</p>
+            <p className="mc-section-subtitle">Each conversation keeps its own emails and replies.</p>
             <div className="mc-emails">
               {conversations.map((c) => (
                 <div key={c.id} className="mc-email">
